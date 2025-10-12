@@ -2,7 +2,7 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:myapp/core/network/dio_service_old.dart';
+import 'package:myapp/core/network/dio_client.dart';
 import 'package:myapp/core/utils/performance_monitor.dart';
 import 'package:myapp/features/personal/interface/user.dart';
 import 'package:myapp/shared/utils/jwt_utils.dart';
@@ -109,7 +109,7 @@ class AuthService implements IAuthService {
       final xKeyApt = response.headers.value('x-key-apt');
 
       // Return both status code and X-Key-APT header
-      return {'statusCode': response?.statusCode ?? 500, 'xKeyApt': xKeyApt};
+      return {'statusCode': response.statusCode, 'xKeyApt': xKeyApt};
     } catch (e) {
       print('[AuthService] Register failed: $e');
       if (e is Exception) rethrow;

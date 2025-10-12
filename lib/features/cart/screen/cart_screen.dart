@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:myapp/core/currency_format.dart';
 import 'package:myapp/features/cart/widgets/cart_empty_widget.dart';
 import 'package:myapp/features/cart/widgets/cart_items_list_widget.dart';
-import 'package:myapp/features/cart/widgets/cart_with_floating_buttons.dart';
 import 'package:myapp/features/shop/logic/shop_logic.dart';
 import 'package:myapp/route/navigate_helper.dart';
 import 'package:myapp/shared/widgets/common/app_spacing.dart';
@@ -23,6 +22,10 @@ class _CartScreenState extends State<CartScreen> {
   @override
   void initState() {
     super.initState();
+    // Move clearCart to post-frame callback to avoid setState during build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _cartService.clearCart();
+    });
     _scrollController.addListener(() {
       final show = _scrollController.offset > 100;
       if (show != _showScrollButtons) {

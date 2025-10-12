@@ -5,12 +5,12 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:myapp/core/utils/device_size.dart';
-import 'package:myapp/features/home/service/branch_service';
+import 'package:myapp/features/home/service/branch_service.dart';
 import 'package:myapp/features/home/service/interface/branch.dart';
 import 'package:myapp/shared/widgets/common/app_spacing.dart';
-import 'package:myapp/shared/widgets/common/custom_card.dart';
 import 'package:url_launcher/url_launcher.dart'; // ✅ Thêm import
 import 'dart:io'; // ✅ Thêm import cho Platform
+import 'package:myapp/core/utils/logger_service.dart';
 
 class ShopMap extends StatefulWidget {
   const ShopMap({super.key});
@@ -32,6 +32,15 @@ class _ShopMapState extends State<ShopMap> {
 
   bool _isExpanded = false;
 
+  final logger = LoggerService.instance;
+
+  // Helper method to safely call setState
+  void _safeSetState(VoidCallback fn) {
+    if (!_isDisposed && mounted) {
+      setState(fn);
+    }
+  }
+
   static final CameraPosition _kGooglePlex = CameraPosition(
     target: LatLng(10.8231, 106.6297), // TP.HCM
     zoom: 12.0,
@@ -44,31 +53,31 @@ class _ShopMapState extends State<ShopMap> {
   }
 
   Future<void> _loadBranches() async {
-    setState(() {
+    _safeSetState(() {
       _isLoadingBranches = true;
     });
 
     try {
       final branches = await _branchService.fetchAllBranches();
-      setState(() {
+      _safeSetState(() {
         _branches = branches;
         _isLoadingBranches = false;
       });
-      print('✅ Loaded ${branches.length} branches');
+      logger.d('✅ Loaded ${branches.length} branches');
 
       await _addMarkersFromBranches(branches);
     } catch (e) {
-      setState(() {
+      _safeSetState(() {
         _isLoadingBranches = false;
       });
-      print('❌ Error loading branches: $e');
+      logger.d('❌ Error loading branches: $e');
     }
   }
 
   Future<void> _addMarkersFromBranches(List<Branch> branches) async {
     if (_isDisposed) return;
 
-    setState(() {
+    _safeSetState(() {
       _isGeocoding = true;
     });
 
@@ -90,22 +99,20 @@ class _ShopMapState extends State<ShopMap> {
             ),
           );
 
-          if (mounted && !_isDisposed) {
-            setState(() {
-              _markers[markerId.value] = marker;
-            });
-          }
+          _safeSetState(() {
+            _markers[markerId.value] = marker;
+          });
 
-          print(
+          logger.d(
             '✅ Geocoded branch ${branch.id}: ${location.latitude}, ${location.longitude}',
           );
         }
       } catch (e) {
-        print('❌ Error geocoding branch ${branch.id}: $e');
+        logger.d('❌ Error geocoding branch ${branch.id}: $e');
       }
     }
 
-    setState(() {
+    _safeSetState(() {
       _isGeocoding = false;
     });
   }
@@ -127,7 +134,7 @@ class _ShopMapState extends State<ShopMap> {
         );
       }
     } catch (e) {
-      print('❌ Error geocoding for navigation: $e');
+      logger.d('❌ Error geocoding for navigation: $e');
     }
   }
 
@@ -161,8 +168,8 @@ class _ShopMapState extends State<ShopMap> {
         throw 'Không thể mở ứng dụng bản đồ';
       }
     } catch (e) {
-      print('❌ Error opening Maps: $e');
-      if (mounted) {
+      logger.d('❌ Error opening Maps: $e');
+      if (!_isDisposed && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Không thể mở bản đồ: $e'),
@@ -208,7 +215,7 @@ class _ShopMapState extends State<ShopMap> {
         ),
       );
 
-      if (mounted && !_isDisposed) {
+      if (!_isDisposed && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Đã cập nhật vị trí hiện tại'),
@@ -217,7 +224,7 @@ class _ShopMapState extends State<ShopMap> {
         );
       }
     } catch (e) {
-      if (mounted && !_isDisposed) {
+      if (!_isDisposed && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Lỗi lấy vị trí: $e'),
@@ -381,11 +388,9 @@ class _ShopMapState extends State<ShopMap> {
             mapType: MapType.normal,
             initialCameraPosition: _kGooglePlex,
             onMapCreated: (GoogleMapController controller) {
-              if (!_isDisposed) {
-                setState(() {
-                  _mapController = controller;
-                });
-              }
+              _safeSetState(() {
+                _mapController = controller;
+              });
             },
             markers: _markers.values.toSet(),
             myLocationEnabled: true,
@@ -425,7 +430,7 @@ class _ShopMapState extends State<ShopMap> {
                   // Header
                   InkWell(
                     onTap: () {
-                      setState(() {
+                      _safeSetState(() {
                         _isExpanded = !_isExpanded;
                       });
                     },

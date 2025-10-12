@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:myapp/core/network/dio_service.dart';
+import 'package:myapp/core/network/dio_client.dart';
 
 class ChatService {
   final DioClient _dio = DioClient();

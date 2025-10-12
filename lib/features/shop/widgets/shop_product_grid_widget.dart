@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:myapp/core/currency_format.dart';
-import 'package:myapp/features/shop/logic/shop_logic.dart';
 import 'package:myapp/route/navigate_helper.dart';
-import 'package:myapp/shared/model/product.dart';
-import 'package:myapp/shared/widgets/common/notification.dart';
-import 'package:provider/provider.dart';
+import 'package:myapp/features/shop/service/interface/product-interface.dart';
 import 'package:myapp/shared/widgets/cards/product_card.dart';
 
 class ShopProductGridWidget extends StatefulWidget {
@@ -13,6 +10,8 @@ class ShopProductGridWidget extends StatefulWidget {
   final TextEditingController searchController;
   final double paddingResponsive;
   final void Function()? openCart;
+  final void Function()? onLoadMore;
+  final bool isLoading;
   final int crossAxisCount;
   final double childAspectRatio;
   final double crossAxisSpacing;
@@ -26,6 +25,8 @@ class ShopProductGridWidget extends StatefulWidget {
     required this.searchController,
     required this.paddingResponsive,
     this.openCart,
+    this.onLoadMore,
+    this.isLoading = false,
     this.crossAxisCount = 4,
     this.childAspectRatio = 0.6,
     this.crossAxisSpacing = 10,
@@ -40,8 +41,7 @@ class ShopProductGridWidget extends StatefulWidget {
 class _ShopProductGridWidgetState extends State<ShopProductGridWidget> {
   final ScrollController _scrollController = ScrollController();
   final int _itemsPerPage = 10;
-  int _currentMaxItems = 10;
-  bool _isLoading = false;
+  final bool _isLoading = false;
   List<Product> _displayedProducts = [];
 
   @override
@@ -62,7 +62,6 @@ class _ShopProductGridWidgetState extends State<ShopProductGridWidget> {
 
   void _loadInitialProducts() {
     setState(() {
-      _currentMaxItems = _itemsPerPage;
       _displayedProducts = _getFilteredProducts().take(_itemsPerPage).toList();
     });
   }
@@ -83,30 +82,10 @@ class _ShopProductGridWidgetState extends State<ShopProductGridWidget> {
   void _onScroll() {
     if (_scrollController.position.pixels >=
             _scrollController.position.maxScrollExtent - 200 &&
-        !_isLoading) {
-      _loadMoreProducts();
+        !widget.isLoading &&
+        widget.onLoadMore != null) {
+      widget.onLoadMore!();
     }
-  }
-
-  void _loadMoreProducts() {
-    final filteredProducts = _getFilteredProducts();
-
-    if (_currentMaxItems >= filteredProducts.length) return;
-
-    setState(() {
-      _isLoading = true;
-    });
-
-    // Simulate network delay for better UX
-    Future.delayed(const Duration(milliseconds: 500), () {
-      if (!mounted) return;
-
-      setState(() {
-        _currentMaxItems += _itemsPerPage;
-        _displayedProducts = filteredProducts.take(_currentMaxItems).toList();
-        _isLoading = false;
-      });
-    });
   }
 
   @override
@@ -160,7 +139,6 @@ class _ShopProductGridWidgetState extends State<ShopProductGridWidget> {
 
   Widget _buildGridView() {
     final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
     final availableWidth = screenWidth - (widget.paddingResponsive * 2);
 
     // Calculate responsive grid parameters
@@ -214,7 +192,7 @@ class _ShopProductGridWidgetState extends State<ShopProductGridWidget> {
           ),
           itemCount:
               _displayedProducts.length +
-              (_isLoading && widget.isScrollable ? 1 : 0),
+              (widget.isLoading && widget.onLoadMore != null ? 1 : 0),
           itemBuilder: (context, index) {
             // Loading indicator at the end
             if (index == _displayedProducts.length) {
@@ -239,17 +217,18 @@ class _ShopProductGridWidgetState extends State<ShopProductGridWidget> {
             final product = _displayedProducts[index];
 
             return ProductCard(
-              key: widget.productKeys[product.productId],
-              id: product.productId,
-              imageUrl:
-                  "https://cdn3.iconfinder.com/data/icons/it-and-ui-mixed-filled-outlines/48/default_image-1024.png",
-              categoryName: _getCategoryDisplayName(product.category),
+              key: widget.productKeys[product.id],
+              id: product.id,
+              imageUrl: product.firstImageUrl.isNotEmpty
+                  ? product.firstImageUrl
+                  : null, // Pass null to use custom default image
+              categoryName: product.categories.isNotEmpty
+                  ? product.categories.first.name
+                  : 'Sản phẩm',
               productName: product.productName,
-              price: Currency.formatVND(
-                product.productDetail!.price,
-              ).replaceAll('₫', ''),
-              currency: '₫',
-              originalPrice: Currency.formatVND(product.productDetail!.price),
+              // price: '100.000', // TODO: Add price field to Product model
+              // currency: '₫',
+              // originalPrice: null,
               // discountPercentage: _calculateDiscountPercentage(
               //   product.productDetail!.originalPrice,
               //   product.productDetail!.price,
@@ -262,8 +241,10 @@ class _ShopProductGridWidgetState extends State<ShopProductGridWidget> {
               onTap: () {
                 NavigateHelper.goToDetailProduct(
                   context,
-                  product.productId,
-                  category: product.category,
+                  product.id,
+                  category: product.categories.isNotEmpty
+                      ? product.categories.first.id
+                      : null,
                 );
               },
               onFavoritePressed: () {
@@ -282,33 +263,6 @@ class _ShopProductGridWidgetState extends State<ShopProductGridWidget> {
         );
       },
     );
-  }
-
-  String _getCategoryDisplayName(String? category) {
-    if (category == null || category.isEmpty) {
-      return 'Thú cưng';
-    }
-
-    // Map category codes to display names
-    final categoryMap = {
-      'food': 'Thức ăn',
-      'toy': 'Đồ chơi',
-      'medicine': 'Y tế',
-      'accessory': 'Phụ kiện',
-      'grooming': 'Chăm sóc',
-    };
-
-    return categoryMap[category.toLowerCase()] ?? 'Thú cưng';
-  }
-
-  double? _calculateDiscountPercentage(
-    double? originalPrice,
-    double currentPrice,
-  ) {
-    if (originalPrice == null || originalPrice <= currentPrice) {
-      return null;
-    }
-    return ((originalPrice - currentPrice) / originalPrice) * 100;
   }
 
   String? _getProductBadge(Product product) {
@@ -338,18 +292,24 @@ class _ShopProductGridWidgetState extends State<ShopProductGridWidget> {
 
   void _addToCart(Product product) {
     try {
-      context.read<CartService>().addToCart(product);
-
+      // TODO: Integrate with cart service when ready
       if (!mounted) return;
 
-      NotificationUtils.showNotificationWithAction(
-        context,
-        "Đã thêm ${product.productName} vào giỏ hàng",
-        actionLabel: "Xem giỏ hàng",
-        onPressed: () {
-          widget.openCart?.call();
-        },
-        actionTextColor: Colors.yellow,
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Đã thêm ${product.productName} vào giỏ hàng'),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          backgroundColor: Colors.green[600],
+          action: SnackBarAction(
+            label: "Xem giỏ hàng",
+            onPressed: () {
+              widget.openCart?.call();
+            },
+            textColor: Colors.white,
+          ),
+        ),
       );
     } catch (e) {
       if (!mounted) return;

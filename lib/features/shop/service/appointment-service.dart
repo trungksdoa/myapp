@@ -1,5 +1,5 @@
 // lib/features/appointment/services/appointment_service.dart
-import 'package:myapp/core/network/dio_service.dart';
+import 'package:myapp/core/network/dio_client.dart';
 import 'package:myapp/features/shop/service/interface/appointment-interface.dart';
 import 'package:myapp/features/shop/service/interface/i_appointment_service.dart';
 import 'package:myapp/core/utils/logger_service.dart';

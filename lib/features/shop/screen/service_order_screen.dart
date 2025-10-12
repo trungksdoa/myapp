@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:myapp/core/currency_format.dart';
 import 'package:myapp/features/shop/logic/shop_logic.dart';
 import 'package:myapp/shared/model/product.dart';
 import 'package:myapp/route/navigate_helper.dart';

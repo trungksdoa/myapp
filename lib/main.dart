@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:myapp/core/network/dio_service.dart';
 import 'package:myapp/features/shop/logic/shop_logic.dart';
 import 'package:myapp/core/utils/app_performance.dart';
 import 'package:myapp/route/app_router.dart';
@@ -9,6 +8,9 @@ import 'package:provider/provider.dart';
 import 'package:flutter_cart/flutter_cart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:myapp/core/utils/image_cache.dart';
+import 'package:myapp/core/utils/logger_service.dart';
+
+final logger = LoggerService.instance;
 
 void main() async {
   // Ensure Flutter binding is initialized
@@ -16,8 +18,8 @@ void main() async {
 
   // Web-specific CORS handling
   if (kIsWeb) {
-    print('[WEB] Running in web mode - CORS restrictions may apply');
-    print(
+    logger.d('[WEB] Running in web mode - CORS restrictions may apply');
+    logger.d(
       '[WEB] If you encounter network errors, please use mobile app for full functionality',
     );
   }

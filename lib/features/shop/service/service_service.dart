@@ -1,4 +1,4 @@
-import 'package:myapp/core/network/dio_service.dart';
+import 'package:myapp/core/network/dio_client.dart';
 import 'package:myapp/features/shop/service/interface/service-interface.dart';
 import 'package:myapp/features/shop/service/interface/i_service_service.dart';
 import 'package:myapp/core/utils/logger_service.dart';
@@ -75,7 +75,7 @@ class ServiceService implements IServiceService {
         customBaseUrl: _baseUrl,
       );
 
-      print('Response data: ${response.data}'); // Debug log
+      logger.d('Response data: ${response.data}'); // Debug log
 
       return ServiceListResponse.fromJson(response.data);
     } catch (e, st) {

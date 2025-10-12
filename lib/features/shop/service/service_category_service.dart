@@ -1,4 +1,4 @@
-import 'package:myapp/core/network/dio_service.dart';
+import 'package:myapp/core/network/dio_client.dart';
 import 'package:myapp/features/shop/service/interface/service_category.dart';
 import 'package:myapp/features/shop/service/interface/i_service_category_service.dart';
 import 'package:myapp/core/utils/logger_service.dart';

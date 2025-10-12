@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:myapp/core/utils/device_size.dart';
 import 'package:myapp/features/shop/logic/shop_logic.dart';
-import 'package:myapp/features/auth/service/auth_service.dart';
 import 'package:myapp/features/shop/widgets/product_bottom_bar_widget.dart';
 import 'package:myapp/features/shop/widgets/product_detail_header_widget.dart';
 import 'package:myapp/features/shop/widgets/product_info_widget.dart';

@@ -1,7 +1,7 @@
-import 'package:myapp/core/network/dio_service.dart';
 import 'package:myapp/core/utils/logger_service.dart';
 import 'interface/branch_interface.dart';
 import 'interface/branch.dart';
+import 'package:myapp/core/network/dio_client.dart';
 
 final logger = LoggerService.instance;
 
@@ -149,10 +149,7 @@ class BranchService implements IBranchService {
       // Get all branches to calculate statistics
       final response = await getAllBranches(pageSize: 1000);
 
-      return {
-        'total': response.totalItems,
-        'pages': response.totalPages,
-      };
+      return {'total': response.totalItems, 'pages': response.totalPages};
     } catch (e, st) {
       logger.d('[BranchService] Lấy thống kê branch thất bại: $e\n$st');
       throw Exception('Lấy thống kê chi nhánh thất bại: ${e.toString()}');
@@ -182,8 +179,12 @@ class BranchService implements IBranchService {
 
       return BranchListResponse.fromJson(response.data);
     } catch (e, st) {
-      logger.d('[BranchService] Lấy branch theo multiple shops thất bại: $e\n$st');
-      throw Exception('Lấy chi nhánh theo multiple shops thất bại: ${e.toString()}');
+      logger.d(
+        '[BranchService] Lấy branch theo multiple shops thất bại: $e\n$st',
+      );
+      throw Exception(
+        'Lấy chi nhánh theo multiple shops thất bại: ${e.toString()}',
+      );
     }
   }
 

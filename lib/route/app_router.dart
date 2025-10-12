@@ -179,13 +179,13 @@ class AppRouter {
                   ),
 
                   GoRoute(
-                    path: 'products',
+                    path: 'product-detail',
                     name: 'detail-product',
                     pageBuilder: (context, state) {
                       final params = state.extra as Map<String, dynamic>?;
                       final category = params?['category'];
                       final productId = params?['productId'];
-                      print(params);
+                      logger.d('Product detail params: $params');
                       return CustomTransitionPage(
                         key: state.pageKey,
                         child: DetailProductScreen(
@@ -240,15 +240,12 @@ class AppRouter {
                   ),
 
                   GoRoute(
-                    path: 'products',
+                    path: 'product-list',
                     name: 'shop-products',
                     builder: (context, state) {
                       final params = state.extra as Map<String, dynamic>?;
                       final searchValue = params?['searchValue'] as String?;
-                      return ShopProductScreen(
-                        searchValue: searchValue,
-                        title: '',
-                      );
+                      return ShopProductScreen(searchValue: searchValue);
                     },
                   ),
 

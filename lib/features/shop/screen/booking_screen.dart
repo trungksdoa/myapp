@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:myapp/core/currency_format.dart';
 import 'package:myapp/core/utils/device_size.dart';
+import 'package:myapp/core/utils/logger_service.dart';
 import 'package:myapp/features/auth/service/auth_service.dart';
 import 'package:myapp/features/shop/service/appointment-service.dart';
 import 'package:myapp/features/shop/service/interface/appointment-interface.dart';
@@ -39,6 +40,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   //Call Appointment service
   AppointmentService appointmentService = AppointmentService();
+  final LoggerService _logger = LoggerService();
 
   @override
   void initState() {

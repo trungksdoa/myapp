@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_cart/flutter_cart.dart' as cart_package;
 import 'package:flutter_cart/model/cart_model.dart';
 import 'package:myapp/shared/model/product.dart';
+import 'package:myapp/features/shop/service/interface/product-interface.dart'
+    as new_product;
+import 'package:myapp/core/utils/logger_service.dart';
 
 class CartService extends ChangeNotifier {
   static final CartService _instance = CartService._internal();
@@ -10,6 +13,8 @@ class CartService extends ChangeNotifier {
 
   final cart_package.FlutterCart _flutterCart = cart_package.FlutterCart();
   List<Product> _productList = [];
+
+  final logger = LoggerService.instance;
 
   final Map<String, String> _productImages = {
     'prod_001': 'assets/images/Home1.png',
@@ -62,7 +67,7 @@ class CartService extends ChangeNotifier {
     );
   }
 
-  // Add product to cart
+  // Add old product to cart (legacy support)
   void addToCart(Product product, {Map<String, dynamic> options = const {}}) {
     final meta = <String, dynamic>{
       'items': product.toJson(),
@@ -84,7 +89,41 @@ class CartService extends ChangeNotifier {
       );
       notifyListeners();
     } catch (e) {
-      debugPrint('Error adding to cart: $e');
+      logger.d('Error adding to cart: $e');
+      rethrow;
+    }
+  }
+
+  // Add new product to cart
+  void addNewProductToCart(
+    new_product.Product product, {
+    Map<String, dynamic> options = const {},
+  }) {
+    final meta = <String, dynamic>{
+      'items': product.toJson(),
+      'services': options,
+      'shopId': 'shop_default', // TODO: Add shopId to new Product model
+    };
+    try {
+      _flutterCart.addToCart(
+        cartModel: CartModel(
+          productId: product.id,
+          productName: product.productName,
+          productImages: product.imgUrls.isNotEmpty
+              ? [product.imgUrls.first]
+              : [getProductImage(product.id)],
+          variants: [
+            ProductVariant(
+              price: 100000.0,
+            ), // TODO: Add price field to new Product model
+          ],
+          productMeta: meta,
+          productDetails: product.description,
+        ),
+      );
+      notifyListeners();
+    } catch (e) {
+      logger.d('Error adding new product to cart: $e');
       rethrow;
     }
   }
@@ -95,7 +134,7 @@ class CartService extends ChangeNotifier {
       _flutterCart.removeItem(item.productId, item.variants);
       notifyListeners();
     } catch (e) {
-      debugPrint('Error removing from cart: $e');
+      logger.d('Error removing from cart: $e');
       rethrow;
     }
   }
@@ -111,7 +150,7 @@ class CartService extends ChangeNotifier {
       _flutterCart.updateQuantity(item.productId, item.variants, newQuantity);
       notifyListeners();
     } catch (e) {
-      debugPrint('Error updating quantity: $e');
+      logger.d('Error updating quantity: $e');
       rethrow;
     }
   }
@@ -122,7 +161,7 @@ class CartService extends ChangeNotifier {
       _flutterCart.clearCart();
       notifyListeners();
     } catch (e) {
-      debugPrint('Error clearing cart: $e');
+      logger.d('Error clearing cart: $e');
       rethrow;
     }
   }
@@ -150,7 +189,7 @@ class CartService extends ChangeNotifier {
         addToCart(product);
       }
     } catch (e) {
-      debugPrint('Error adding multiple products to cart: $e');
+      logger.d('Error adding multiple products to cart: $e');
       rethrow;
     }
   }

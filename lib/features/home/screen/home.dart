@@ -2,15 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:myapp/core/utils/device_size.dart';
 import 'package:myapp/core/utils/performance_monitor.dart';
 import 'package:myapp/core/utils/image_cache.dart';
-import 'package:myapp/core/colors.dart';
-import 'package:myapp/features/home/service/branch_service';
-import 'package:myapp/features/home/service/interface/branch.dart';
 import 'package:myapp/features/shop/widgets/shop_map.dart';
 import 'package:myapp/shared/widgets/common/custom_elevated_button.dart';
-import 'package:myapp/shared/widgets/common/notification.dart';
 import 'package:myapp/features/auth/service/auth_service.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:myapp/features/home/service/interface/branch_interface.dart';
 
 // Mock services data
 const List<Map<String, String>> services = [
@@ -474,84 +469,6 @@ class _HomeState extends State<Home> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-// Optimized service card that minimizes rebuilds
-class _OptimizedServiceCard extends StatelessWidget {
-  final String assetIcon;
-  final String label;
-  final VoidCallback? onTap;
-
-  const _OptimizedServiceCard({
-    super.key,
-    required this.assetIcon,
-    required this.label,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: const BorderRadius.all(Radius.circular(12)),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black26,
-              spreadRadius: 1,
-              blurRadius: 5,
-              offset: Offset(0, 2),
-            ),
-          ],
-          border: Border.all(color: Colors.black26, width: 1.0),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Fixed size image with caching
-              Flexible(
-                flex: 3,
-                child: CachedImage(
-                  assetPath: assetIcon,
-                  width: 60,
-                  height: 60,
-                  fit: BoxFit.contain,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              // Optimized text with fixed styling
-              Flexible(
-                flex: 1,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                      height: 1.2,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

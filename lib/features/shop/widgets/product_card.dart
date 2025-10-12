@@ -7,9 +7,9 @@ class ProductCard extends StatefulWidget {
   final String? imageUrl;
   final String categoryName;
   final String productName;
-  final String price;
-  final String? originalPrice;
-  final String? currency;
+  // final String price;
+  // final String? originalPrice;
+  // final String? currency;
   final VoidCallback? onTap;
   final VoidCallback? onFavoritePressed;
   final VoidCallback? onAddToCart;
@@ -35,9 +35,9 @@ class ProductCard extends StatefulWidget {
     this.imageUrl,
     required this.categoryName,
     required this.productName,
-    required this.price,
-    this.originalPrice,
-    this.currency = '₫',
+    // required this.price,
+    // this.originalPrice,
+    // this.currency = '₫',
     this.onTap,
     this.onFavoritePressed,
     this.onAddToCart,
@@ -277,14 +277,15 @@ class _ProductCardState extends State<ProductCard>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ImageCacheWidget(
-              imageUrl:
-                  widget.imageUrl ??
-                  'https://cdn3.iconfinder.com/data/icons/it-and-ui-mixed-filled-outlines/48/default_image-1024.png',
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity,
-            ),
+            if (widget.imageUrl != null && widget.imageUrl!.isNotEmpty)
+              ImageCacheWidget(
+                imageUrl: widget.imageUrl!,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+              )
+            else
+              _buildDefaultImage(),
 
             if (widget.showFavoriteIcon == true)
               // Favorite button
@@ -442,89 +443,57 @@ class _ProductCardState extends State<ProductCard>
             const SizedBox(height: 2),
 
             // Price and Rating row
-            SizedBox(
-              height: 16,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(child: _buildPriceSection()),
-                  const SizedBox(width: 4),
-                  if (widget.rating != null) _buildRatingSection(),
-                ],
-              ),
-            ),
+            // SizedBox(
+            //   height: 16,
+            //   child: Row(
+            //     crossAxisAlignment: CrossAxisAlignment.center,
+            //     children: [
+            //       Expanded(child: _buildPriceSection()),
+            //       const SizedBox(width: 4),
+            //       if (widget.rating != null) _buildRatingSection(),
+            //     ],
+            //   ),
+            // ),
           ],
         );
       },
     );
   }
 
-  Widget _buildPriceSection() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: Text(
-            '${widget.price}${widget.currency}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: Colors.green[700],
-            ),
-          ),
-        ),
-        if (widget.originalPrice != null) ...[
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              '${widget.originalPrice}${widget.currency}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 9,
-                color: Colors.grey[500],
-                decoration: TextDecoration.lineThrough,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildRatingSection() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-      decoration: BoxDecoration(
-        color: Colors.amber.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.star_rounded, size: 10, color: Colors.amber),
-          const SizedBox(width: 2),
-          Text(
-            widget.rating!.toStringAsFixed(1),
-            style: const TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w600,
-              color: Colors.amber,
-            ),
-          ),
-          if (widget.reviewCount != null) ...[
-            const SizedBox(width: 2),
-            Text(
-              '(${widget.reviewCount})',
-              style: TextStyle(fontSize: 8, color: Colors.grey[600]),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  // Widget _buildPriceSection() {
+  //   return Row(
+  //     mainAxisSize: MainAxisSize.min,
+  //     children: [
+  //       Flexible(
+  //         child: Text(
+  //           '${widget.price}${widget.currency}',
+  //           maxLines: 1,
+  //           overflow: TextOverflow.ellipsis,
+  //           style: TextStyle(
+  //             fontSize: 11,
+  //             fontWeight: FontWeight.bold,
+  //             color: Colors.green[700],
+  //           ),
+  //         ),
+  //       ),
+  //       if (widget.originalPrice != null) ...[
+  //         const SizedBox(width: 4),
+  //         Flexible(
+  //           child: Text(
+  //             '${widget.originalPrice}${widget.currency}',
+  //             maxLines: 1,
+  //             overflow: TextOverflow.ellipsis,
+  //             style: TextStyle(
+  //               fontSize: 9,
+  //               color: Colors.grey[500],
+  //               decoration: TextDecoration.lineThrough,
+  //             ),
+  //           ),
+  //         ),
+  //       ],
+  //     ],
+  //   );
+  // }
 
   Widget _buildStoreSection() {
     return Row(
@@ -550,28 +519,119 @@ class _ProductCardState extends State<ProductCard>
     );
   }
 
+  Widget _buildDefaultImage() {
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      decoration: BoxDecoration(
+        color: _getProductColor(widget.productName),
+        borderRadius: BorderRadius.circular(widget.borderRadius - 2),
+      ),
+      child: Icon(
+        _getProductIcon(widget.productName),
+        color: Colors.white,
+        size: 48,
+      ),
+    );
+  }
+
+  Color _getProductColor(String productName) {
+    final name = productName.toLowerCase();
+
+    if (name.contains('thức ăn') ||
+        name.contains('food') ||
+        name.contains('ăn')) {
+      return Colors.brown;
+    } else if (name.contains('đồ chơi') ||
+        name.contains('toy') ||
+        name.contains('chơi')) {
+      return Colors.purple;
+    } else if (name.contains('thuốc') ||
+        name.contains('medicine') ||
+        name.contains('y tế')) {
+      return Colors.red;
+    } else if (name.contains('phụ kiện') ||
+        name.contains('accessory') ||
+        name.contains('phụ')) {
+      return Colors.pink;
+    } else if (name.contains('chăm sóc') ||
+        name.contains('grooming') ||
+        name.contains('spa')) {
+      return Colors.cyan;
+    } else if (name.contains('lồng') ||
+        name.contains('cage') ||
+        name.contains('chuồng')) {
+      return Colors.orange;
+    } else if (name.contains('vòng cổ') ||
+        name.contains('collar') ||
+        name.contains('dây')) {
+      return Colors.green;
+    } else if (name.contains('bát') ||
+        name.contains('bowl') ||
+        name.contains('tấm')) {
+      return Colors.blue;
+    } else {
+      return Colors.grey;
+    }
+  }
+
+  IconData _getProductIcon(String productName) {
+    final name = productName.toLowerCase();
+
+    if (name.contains('thức ăn') ||
+        name.contains('food') ||
+        name.contains('ăn')) {
+      return Icons.restaurant;
+    } else if (name.contains('đồ chơi') ||
+        name.contains('toy') ||
+        name.contains('chơi')) {
+      return Icons.toys;
+    } else if (name.contains('thuốc') ||
+        name.contains('medicine') ||
+        name.contains('y tế')) {
+      return Icons.medical_services;
+    } else if (name.contains('phụ kiện') ||
+        name.contains('accessory') ||
+        name.contains('phụ')) {
+      return Icons.style;
+    } else if (name.contains('chăm sóc') ||
+        name.contains('grooming') ||
+        name.contains('spa')) {
+      return Icons.spa;
+    } else if (name.contains('lồng') ||
+        name.contains('cage') ||
+        name.contains('chuồng')) {
+      return Icons.home;
+    } else if (name.contains('vòng cổ') ||
+        name.contains('collar') ||
+        name.contains('dây')) {
+      return Icons.pets;
+    } else if (name.contains('bát') ||
+        name.contains('bowl') ||
+        name.contains('tấm')) {
+      return Icons.dining;
+    } else {
+      return Icons.inventory_2;
+    }
+  }
+
   Widget _buildActionButton() {
     return SizedBox(
-      height: 28,
-      child: ElevatedButton(
+      height: 32,
+      child: ElevatedButton.icon(
         onPressed: widget.isAvailable == true ? _onAddToCart : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.blue[600],
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+        icon: const Icon(Icons.add_shopping_cart, size: 14),
+        label: const Text(
+          'Thêm vào giỏ',
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
-            Icon(Icons.add_shopping_cart_rounded, size: 14),
-            SizedBox(width: 4),
-            Text(
-              'Thêm vào giỏ',
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
-            ),
-          ],
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.green[600],
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          elevation: 0,
+          minimumSize: const Size(double.infinity, 32),
         ),
       ),
     );

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:myapp/features/cart/widgets/cart_items_list_widget.dart';
 import 'package:myapp/features/shop/logic/shop_logic.dart';
-import 'package:myapp/route/navigate_helper.dart';
 import 'package:provider/provider.dart';
 
 class CartWithFloatingButtons extends StatefulWidget {

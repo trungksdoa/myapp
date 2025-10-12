@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:myapp/core/currency_format.dart';
 import 'package:myapp/core/utils/device_size.dart';
+import 'package:myapp/core/utils/logger_service.dart';
 
 import 'package:myapp/features/shop/service/interface/service-detail-interface.dart';
 import 'package:myapp/features/shop/service/interface/service-interface.dart';
@@ -24,6 +24,7 @@ class ServiceScreen extends StatefulWidget {
 class _ServiceScreenState extends State<ServiceScreen> {
   final ServiceService _serviceService = ServiceService();
   final ServiceDetailService _serviceDetailService = ServiceDetailService();
+  final LoggerService _logger = LoggerService();
   List<Service> _services = [];
   List<ServiceDetail> _serviceDetails = [];
   bool _isLoading = true;
@@ -76,7 +77,7 @@ class _ServiceScreenState extends State<ServiceScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      print('[ServiceScreen] Load services failed: $e');
+      _logger.d('[ServiceScreen] Load services failed: $e');
       setState(() {
         _error = 'Không thể tải dịch vụ từ server: ${e.toString()}';
         _isLoading = false;
@@ -92,7 +93,7 @@ class _ServiceScreenState extends State<ServiceScreen> {
         _serviceDetails = details.items;
       });
     } catch (e) {
-      print('[ServiceScreen] Load service details failed: $e');
+      _logger.d('[ServiceScreen] Load service details failed: $e');
     }
   }
 
@@ -118,7 +119,7 @@ class _ServiceScreenState extends State<ServiceScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      print('[ServiceScreen] Load more services failed: $e');
+      _logger.d('[ServiceScreen] Load more services failed: $e');
       _currentPage--;
       setState(() {
         _isLoading = false;

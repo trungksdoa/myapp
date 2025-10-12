@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:myapp/route/navigate_helper.dart';
 import 'package:myapp/shared/model/pet.dart';
-import 'package:myapp/shared/widgets/common/custom_card.dart';
 
 class PetDetailCard extends StatelessWidget {
   final Pet pet;

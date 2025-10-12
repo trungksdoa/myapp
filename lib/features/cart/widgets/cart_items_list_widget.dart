@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:myapp/features/cart/widgets/product_card.dart';
-import 'package:myapp/features/cart/widgets/service_card.dart';
 import 'package:myapp/features/shop/logic/shop_logic.dart';
 import 'package:myapp/shared/model/shop.dart';
 import 'package:myapp/shared/widgets/common/app_spacing.dart';
@@ -60,8 +59,6 @@ class CartItemsListWidget extends StatefulWidget {
 }
 
 class _CartItemsListWidgetState extends State<CartItemsListWidget> {
-  String _selectedCategory = 'all'; // 'all', 'service', 'product'
-
   // Method to get shop name from shopId
   String _getShopName(String shopId) {
     final shop = mockShops.firstWhere(
@@ -76,32 +73,6 @@ class _CartItemsListWidgetState extends State<CartItemsListWidget> {
       ),
     );
     return shop.shopName;
-  }
-
-  // Filter cart items by category
-  List<dynamic> _filterItemsByCategory(List<dynamic> cartItems) {
-    if (_selectedCategory == 'all') {
-      return cartItems;
-    }
-
-    return cartItems.where((item) {
-      // Get product from cart item to check its category
-      final product = widget.cartService.getProductFromId(item.productId);
-      final category = product.category;
-
-      if (_selectedCategory == 'service') {
-        // Dịch vụ: care, medical
-        return category == 'care' || category == 'medical';
-      } else if (_selectedCategory == 'product') {
-        // Sản phẩm: food, accessory, health, other
-        return category == 'food' ||
-            category == 'accessory' ||
-            category == 'health' ||
-            category == 'other';
-      }
-
-      return false;
-    }).toList();
   }
 
   // Group cart items by shop
@@ -127,42 +98,13 @@ class _CartItemsListWidgetState extends State<CartItemsListWidget> {
       selector: (context, cartService) => cartService.getCartCount(),
       builder: (context, cartCount, child) {
         final cartItems = widget.cartService.getCartItems();
-        final filteredItems = _filterItemsByCategory(cartItems);
-        final groupedItems = _groupItemsByShop(filteredItems);
+        final groupedItems = _groupItemsByShop(cartItems);
 
         return SliverList(
           delegate: SliverChildBuilderDelegate((context, index) {
-            // First item: Filter buttons
-            if (index == 0) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Filter buttons
-                  Container(
-                    height: 50,
-                    margin: const EdgeInsets.symmetric(vertical: 8.0),
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                      children: [
-                        // All button
-                        _buildFilterButton('Tất cả', 'all'),
-                        // Service button
-                        _buildFilterButton('Dịch vụ', 'service'),
-                        // Product button
-                        _buildFilterButton('Sản phẩm', 'product'),
-                      ],
-                    ),
-                  ),
-                  const Divider(),
-                ],
-              );
-            }
-
             // Shop sections
             final shopNames = groupedItems.keys.toList();
-            final currentShopName =
-                shopNames[index - 1]; // -1 vì index 0 là filter buttons
+            final currentShopName = shopNames[index];
             final shopItems = groupedItems[currentShopName]!;
 
             return Column(
@@ -190,52 +132,18 @@ class _CartItemsListWidgetState extends State<CartItemsListWidget> {
                     ],
                   ),
                 ),
-                // Shop items - using specific cards for services and products
+                // Shop items - only product cards
                 ...shopItems.map((cartItem) {
-                  // Get product to determine if it's a service or product
-                  final product = widget.cartService.getProductFromId(
-                    cartItem.productId,
+                  return ProductCard(
+                    cartItem: cartItem,
+                    cartService: widget.cartService,
                   );
-                  final isService =
-                      product.category == 'care' ||
-                      product.category == 'medical';
-
-                  if (isService) {
-                    return ServiceCard(
-                      cartItem: cartItem,
-                      cartService: widget.cartService,
-                    );
-                  } else {
-                    return ProductCard(
-                      cartItem: cartItem,
-                      cartService: widget.cartService,
-                    );
-                  }
                 }),
               ],
             );
-          }, childCount: groupedItems.length + 1), // +1 cho filter buttons
+          }, childCount: groupedItems.length),
         );
       },
-    );
-  }
-
-  Widget _buildFilterButton(String label, String category) {
-    final isSelected = _selectedCategory == category;
-    return Container(
-      margin: const EdgeInsets.only(right: 8.0),
-      child: FilterChip(
-        label: Text(label),
-        selected: isSelected,
-        onSelected: (selected) {
-          setState(() {
-            _selectedCategory = category;
-          });
-        },
-        backgroundColor: Colors.grey[200],
-        selectedColor: Colors.blue[100],
-        checkmarkColor: Colors.blue[600],
-      ),
     );
   }
 }

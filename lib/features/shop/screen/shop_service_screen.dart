@@ -4,6 +4,7 @@ import 'package:myapp/features/shop/service/interface/service_category.dart';
 import 'package:myapp/shared/widgets/common/app_spacing.dart';
 import 'package:myapp/features/shop/service/service_category_service.dart';
 import 'package:myapp/features/shop/screen/service_screen.dart';
+import 'package:myapp/core/utils/logger_service.dart';
 
 // Mock data để fallback khi API fail
 final List<Map<String, String>> mockServiceCategories = [
@@ -47,6 +48,8 @@ class _ShopServiceScreenState extends State<ShopServiceScreen> {
   bool _isLoading = true;
   String? _error;
 
+  final logger = LoggerService.instance;
+
   @override
   void initState() {
     super.initState();
@@ -73,7 +76,7 @@ class _ShopServiceScreenState extends State<ShopServiceScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      print('[ShopServiceScreen] Load service categories failed: $e');
+      logger.d('[ShopServiceScreen] Load service categories failed: $e');
       // Fallback to mock data
       _loadMockData();
       setState(() {
