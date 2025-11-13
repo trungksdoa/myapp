@@ -1,6 +1,6 @@
 // lib/features/appointment/services/interface/i_appointment_service.dart
 
-import 'package:myapp/features/shop/service/interface/appointment-interface.dart';
+import 'package:myapp/features/shop/interface/appointment-interface.dart';
 
 abstract class IAppointmentService {
   Future<AppointmentListResponse> getAllAppointments({

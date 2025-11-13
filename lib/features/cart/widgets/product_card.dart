@@ -17,8 +17,6 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final product = cartService.getProductFromId(cartItem.productId);
-
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       padding: const EdgeInsets.all(16.0),
@@ -62,7 +60,7 @@ class ProductCard extends StatelessWidget {
               children: [
                 // Product name
                 Text(
-                  product.productName,
+                  cartItem.productName,
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,

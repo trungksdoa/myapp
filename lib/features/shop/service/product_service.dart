@@ -1,7 +1,8 @@
 import 'package:myapp/core/network/dio_client.dart';
-import 'package:myapp/features/shop/service/interface/i_product_service.dart';
-import 'package:myapp/features/shop/service/interface/product-interface.dart';
+import 'package:myapp/features/shop/interface/i_product_service.dart';
+import 'package:myapp/features/shop/interface/product-interface.dart';
 import 'package:myapp/core/utils/logger_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class ProductService implements IProductService {
   static final ProductService _instance = ProductService._internal();
@@ -9,7 +10,8 @@ class ProductService implements IProductService {
   ProductService._internal();
 
   late final DioClient _dioClient;
-  static const String _baseUrl = 'https://product.devnest.io.vn';
+  static String get _baseUrl =>
+      dotenv.env['PRODUCT_BASE_URL'] ?? 'https://product.devnest.io.vn';
   bool _isInitialized = false;
 
   final logger = LoggerService.instance;
@@ -20,7 +22,6 @@ class ProductService implements IProductService {
 
     try {
       _dioClient = DioClient();
-      await _dioClient.initialize(_baseUrl);
       _isInitialized = true;
       logger.d('[ProductService] Initialized successfully');
     } catch (e) {
@@ -71,6 +72,7 @@ class ProductService implements IProductService {
       final response = await _dioClient.get(
         '/api/Products',
         queryParameters: queryParameters,
+        customBaseUrl: _baseUrl,
       );
 
       return ProductListResponse.fromJson(response.data);
@@ -85,7 +87,10 @@ class ProductService implements IProductService {
     await _ensureInitialized();
 
     try {
-      final response = await _dioClient.get('/api/Products/$productId');
+      final response = await _dioClient.get(
+        '/api/Products/$productId',
+        customBaseUrl: _baseUrl,
+      );
       return ProductResponse.fromJson(response.data);
     } catch (e) {
       logger.d('[ProductService] Get product by ID failed: $e');

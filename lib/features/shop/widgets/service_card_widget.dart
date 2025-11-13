@@ -1,7 +1,7 @@
 // lib/features/shop/widgets/service_card_widget.dart
 
 import 'package:flutter/material.dart';
-import 'package:myapp/features/shop/service/interface/service-interface.dart';
+import 'package:myapp/features/shop/interface/service-interface.dart';
 import 'package:myapp/shared/model/shop.dart';
 import 'package:myapp/shared/widgets/common/app_spacing.dart';
 

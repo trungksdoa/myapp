@@ -1,8 +1,9 @@
 // lib/features/appointment/services/appointment_service.dart
 import 'package:myapp/core/network/dio_client.dart';
-import 'package:myapp/features/shop/service/interface/appointment-interface.dart';
-import 'package:myapp/features/shop/service/interface/i_appointment_service.dart';
+import 'package:myapp/features/shop/interface/appointment-interface.dart';
+import 'package:myapp/features/shop/interface/i_appointment_service.dart';
 import 'package:myapp/core/utils/logger_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final logger = LoggerService.instance;
 
@@ -18,7 +19,8 @@ class AppointmentService implements IAppointmentService {
   bool _isInitialized = false;
 
   // Base URL cho appointment API
-  static const String _baseUrl = "https://appointment.devnest.io.vn";
+  static String get _baseUrl =>
+      dotenv.env['APPOINTMENT_BASE_URL'] ?? "https://appointment.devnest.io.vn";
 
   // Prefix endpoint
   static const String _apiPrefix = '/api/appointment';

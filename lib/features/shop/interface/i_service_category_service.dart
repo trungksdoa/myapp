@@ -1,4 +1,4 @@
-import 'package:myapp/features/shop/service/interface/service_category.dart';
+import 'package:myapp/features/shop/interface/service_category.dart';
 
 /// Interface định nghĩa các phương thức cho Service Category Service (chỉ GET).
 abstract class IServiceCategoryService {

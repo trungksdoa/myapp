@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class OllamaService {
-  final String baseUrl = 'http://10.0.2.2:11434'; // Ví dụ: 'http://localhost:11434'
+  String get baseUrl =>
+      dotenv.env['OLLAMA_BASE_URL'] ??
+      'http://10.0.2.2:11434'; // Ví dụ: 'http://localhost:11434'
 
   OllamaService();
 
@@ -23,7 +26,8 @@ class OllamaService {
       if (response.statusCode == 200) {
         final jsonResponse = jsonDecode(response.body);
         // Endpoint /api/chat trả về một cấu trúc khác, cần lấy content từ 'message'
-        return jsonResponse['message']['content'] ?? 'Không có phản hồi từ Ollama.';
+        return jsonResponse['message']['content'] ??
+            'Không có phản hồi từ Ollama.';
       } else {
         return 'Lỗi khi gọi API Ollama: ${response.statusCode} - ${response.body}';
       }

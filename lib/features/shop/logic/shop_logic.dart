@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_cart/flutter_cart.dart' as cart_package;
 import 'package:flutter_cart/model/cart_model.dart';
+import 'package:myapp/features/shop/model/product_detail.dart';
 import 'package:myapp/shared/model/product.dart';
-import 'package:myapp/features/shop/service/interface/product-interface.dart'
-    as new_product;
+
 import 'package:myapp/core/utils/logger_service.dart';
 
 class CartService extends ChangeNotifier {
@@ -67,63 +67,57 @@ class CartService extends ChangeNotifier {
     );
   }
 
-  // Add old product to cart (legacy support)
-  void addToCart(Product product, {Map<String, dynamic> options = const {}}) {
+  // Add product detail to cart with discount calculation
+  void addToCart(
+    String shopId,
+    String shopName,
+    ProductDetail product, {
+    Map<String, dynamic> options = const {},
+  }) {
+    // Check if can add from this shop
+    if (!canAddFromShop(shopId)) {
+      getCurrentShopId();
+      throw Exception(
+        'Giỏ hàng đã có sản phẩm từ shop khác ($shopName). Vui lòng thanh toán trước khi thêm sản phẩm từ shop mới.',
+      );
+    }
+
+    // Calculate discounted price
+    double getDiscountedPrice(ProductDetail detail) {
+      if (detail.discount == null || detail.discount == 0) {
+        return detail.price;
+      }
+      return detail.price * (1 - detail.discount! / 100);
+    }
+
+    final discountedPrice = getDiscountedPrice(product);
     final meta = <String, dynamic>{
       'items': product.toJson(),
       'services': options,
-      'shopId': product.shopId, // Thêm shopId trực tiếp
+      'shopId': shopId,
+      'shopName': shopName,
+      'originalPrice': product.price,
+      'discountedPrice': discountedPrice,
+      'discount': product.discount,
+      'savings': product.price - discountedPrice,
     };
+
     try {
       _flutterCart.addToCart(
         cartModel: CartModel(
-          productId: product.productId,
-          productName: product.productName,
-          productImages: [getProductImage(product.productId)],
+          productId: product.id, // Use correct ID field
+          productName: product.name,
+          productImages: [getProductImage(product.id)],
           variants: [
-            ProductVariant(price: product.productDetail?.price ?? 0.0),
-          ],
-          productMeta: meta, //Change from product product.toJson() to meta
-          productDetails: '',
+            ProductVariant(price: discountedPrice),
+          ], // Use discounted price
+          productMeta: meta,
+          productDetails: product.name,
         ),
       );
       notifyListeners();
     } catch (e) {
       logger.d('Error adding to cart: $e');
-      rethrow;
-    }
-  }
-
-  // Add new product to cart
-  void addNewProductToCart(
-    new_product.Product product, {
-    Map<String, dynamic> options = const {},
-  }) {
-    final meta = <String, dynamic>{
-      'items': product.toJson(),
-      'services': options,
-      'shopId': 'shop_default', // TODO: Add shopId to new Product model
-    };
-    try {
-      _flutterCart.addToCart(
-        cartModel: CartModel(
-          productId: product.id,
-          productName: product.productName,
-          productImages: product.imgUrls.isNotEmpty
-              ? [product.imgUrls.first]
-              : [getProductImage(product.id)],
-          variants: [
-            ProductVariant(
-              price: 100000.0,
-            ), // TODO: Add price field to new Product model
-          ],
-          productMeta: meta,
-          productDetails: product.description,
-        ),
-      );
-      notifyListeners();
-    } catch (e) {
-      logger.d('Error adding new product to cart: $e');
       rethrow;
     }
   }
@@ -173,6 +167,18 @@ class CartService extends ChangeNotifier {
     );
   }
 
+  // Get current shop ID from cart items
+  String? getCurrentShopId() {
+    if (_flutterCart.cartItemsList.isEmpty) return null;
+    return _flutterCart.cartItemsList.first.productMeta?['shopId'] as String?;
+  }
+
+  // Check if can add product from this shop
+  bool canAddFromShop(String shopId) {
+    final currentShopId = getCurrentShopId();
+    return currentShopId == null || currentShopId == shopId;
+  }
+
   // Get quantity of specific product in cart
   int getProductQuantityInCart(String productId) {
     final cartItem = _flutterCart.cartItemsList
@@ -183,10 +189,14 @@ class CartService extends ChangeNotifier {
   }
 
   // Add multiple products to cart
-  void addMultipleToCart(List<Product> products) {
+  void addMultipleToCart(
+    String shopId,
+    String shopName,
+    List<ProductDetail> products,
+  ) {
     try {
       for (var product in products) {
-        addToCart(product);
+        addToCart(shopId, shopName, product);
       }
     } catch (e) {
       logger.d('Error adding multiple products to cart: $e');

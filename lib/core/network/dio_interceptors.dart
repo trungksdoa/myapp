@@ -55,29 +55,53 @@ class AuthInterceptor extends Interceptor {
   Future<bool> _refreshAccessToken() async {
     try {
       final refreshToken = await _tokenStorage.getRefreshToken();
-      if (refreshToken == null) return false;
+      if (refreshToken == null) {
+        print('[AuthInterceptor] No refresh token found');
+        return false;
+      }
+
+      print('[AuthInterceptor] Attempting to refresh token');
 
       final response = await _dio.post(
-        '/auth/refresh',
+        '/api/auth/refresh', // ✅ Fixed endpoint
         data: {'refreshToken': refreshToken},
         options: Options(
           headers: {'Authorization': null}, // Don't send old token
         ),
       );
 
+      print(
+        '[AuthInterceptor] Refresh response status: ${response.statusCode}',
+      );
+      print('[AuthInterceptor] Refresh response data: ${response.data}');
+
       if (response.statusCode == 200 && response.data != null) {
         final data = response.data as Map;
 
+        // Extract tokens from response structure (handle both nested and flat)
+        final accessToken = data['data']?['accessToken'] ?? data['accessToken'];
+        final newRefreshToken =
+            data['data']?['refreshToken'] ?? data['refreshToken'];
+        final expiresIn = data['data']?['expiresIn'] ?? data['expiresIn'];
+
+        if (accessToken == null) {
+          print('[AuthInterceptor] No accessToken in refresh response');
+          return false;
+        }
+
         // Store new tokens
         await _tokenStorage.saveTokens(
-          accessToken: data['accessToken'] as String,
-          refreshToken: data['refreshToken'] as String?,
-          expiresIn: data['expiresIn'] as int?,
+          accessToken: accessToken as String,
+          refreshToken: newRefreshToken as String?,
+          expiresIn: expiresIn as int? ?? (24 * 60 * 60 * 7),
         );
 
+        print('[AuthInterceptor] Token refreshed successfully');
         return true;
       }
-    } catch (_) {}
+    } catch (e) {
+      print('[AuthInterceptor] Refresh failed: $e');
+    }
 
     return false;
   }

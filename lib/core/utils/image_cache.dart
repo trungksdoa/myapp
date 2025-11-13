@@ -29,7 +29,7 @@ class ImageCacheManager {
   static const Duration diskCacheTTL = Duration(days: 30);
 
   // Preload concurrency
-  static int _maxConcurrentPreloads = 3;
+  static final int _maxConcurrentPreloads = 3;
   static int _activePreloads = 0;
 
   // Dio client used for network downloads
@@ -280,7 +280,7 @@ class ImageCacheManager {
     _cacheTimestamps.remove(key);
     if (provider != null) {
       try {
-        await PaintingBinding.instance.imageCache.evict(provider);
+        PaintingBinding.instance.imageCache.evict(provider);
       } catch (_) {}
     }
 

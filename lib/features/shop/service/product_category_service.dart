@@ -1,7 +1,8 @@
 import 'package:myapp/core/network/dio_client.dart';
-import 'package:myapp/features/shop/service/interface/i_product_category_service.dart';
-import 'package:myapp/features/shop/service/interface/product_category-interface.dart';
+import 'package:myapp/features/shop/interface/i_product_category_service.dart';
+import 'package:myapp/features/shop/interface/product_category-interface.dart';
 import 'package:myapp/core/utils/logger_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class ProductCategoryService implements IProductCategoryService {
   static final ProductCategoryService _instance =
@@ -10,7 +11,8 @@ class ProductCategoryService implements IProductCategoryService {
   ProductCategoryService._internal();
 
   late final DioClient _dioClient;
-  static const String _baseUrl = 'https://product.devnest.io.vn';
+  static String get _baseUrl =>
+      dotenv.env['PRODUCT_BASE_URL'] ?? 'https://product.devnest.io.vn';
   bool _isInitialized = false;
 
   final logger = LoggerService.instance;
@@ -21,7 +23,6 @@ class ProductCategoryService implements IProductCategoryService {
 
     try {
       _dioClient = DioClient();
-      await _dioClient.initialize(_baseUrl);
       _isInitialized = true;
       logger.d('[ProductCategoryService] Initialized successfully');
     } catch (e) {
@@ -67,6 +68,7 @@ class ProductCategoryService implements IProductCategoryService {
       final response = await _dioClient.get(
         '/api/ProductCategories',
         queryParameters: queryParameters,
+        customBaseUrl: _baseUrl,
       );
 
       return ProductCategoryListResponse.fromJson(response.data);
@@ -87,6 +89,7 @@ class ProductCategoryService implements IProductCategoryService {
     try {
       final response = await _dioClient.get(
         '/api/ProductCategories/$categoryId',
+        customBaseUrl: _baseUrl,
       );
       return ProductCategoryResponse.fromJson(response.data);
     } catch (e) {

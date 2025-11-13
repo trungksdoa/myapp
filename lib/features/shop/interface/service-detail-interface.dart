@@ -187,8 +187,9 @@ class UpdateServiceDetailRequest {
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> json = {};
 
-    if (serviceCategoryId != null)
+    if (serviceCategoryId != null) {
       json['serviceCategoryId'] = serviceCategoryId;
+    }
     if (name != null) json['name'] = name;
     if (price != null) json['price'] = price;
     if (durationTime != null) json['durationTime'] = durationTime;

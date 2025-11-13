@@ -1,7 +1,8 @@
 import 'package:myapp/core/network/dio_client.dart';
-import 'package:myapp/features/shop/service/interface/i_service_detail.dart';
-import 'package:myapp/features/shop/service/interface/service-detail-interface.dart';
+import 'package:myapp/features/shop/interface/i_service_detail.dart';
+import 'package:myapp/features/shop/interface/service-detail-interface.dart';
 import 'package:myapp/core/utils/logger_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final logger = LoggerService.instance;
 
@@ -18,7 +19,9 @@ class ServiceDetailService implements IServiceDetailService {
   bool _isInitialized = false;
 
   // Base URL cho service detail
-  static const String _baseUrl = "https://services-detail.devnest.io.vn";
+  static String get _baseUrl =>
+      dotenv.env['SERVICE_DETAIL_BASE_URL'] ??
+      "https://services-detail.devnest.io.vn";
 
   // Prefix endpoint
   static const String _apiPrefix = '/api/servicedetail';

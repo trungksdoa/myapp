@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:myapp/features/cart/widgets/cart_icon_widget.dart';
 import 'package:myapp/features/shop/logic/shop_logic.dart';
-import 'package:myapp/route/navigate_helper.dart';
 
 class ShopAppBarWidget extends StatelessWidget implements PreferredSizeWidget {
   final TextEditingController searchController;

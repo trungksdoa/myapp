@@ -3,29 +3,8 @@ import 'package:myapp/features/personal/screen/pet_personal_detail.dart';
 import 'package:myapp/route/navigate_helper.dart';
 import 'package:myapp/shared/model/pet.dart' as pmodel;
 import 'package:myapp/shared/widgets/common/custom_card.dart';
-// TODO: Comment out when API is ready
-
-// Mock pets data
-final List<pmodel.Pet> mockPets = [
-  pmodel.Pet(
-    petId: 1,
-    petName: 'Buddy',
-    petType: 'Dog',
-    size: 'Medium',
-    dateOfBirth: DateTime(2020, 5, 15),
-    petImage: 'assets/images/pet_1.jpg',
-    gender: 'Male',
-  ),
-  pmodel.Pet(
-    petId: 2,
-    petName: 'Mimi',
-    petType: 'Cat',
-    size: 'Small',
-    dateOfBirth: DateTime(2021, 8, 20),
-    petImage: 'assets/images/pet_2.jpg',
-    gender: 'Female',
-  ),
-];
+import 'package:myapp/features/personal/service/pet_service.dart';
+import 'package:myapp/features/auth/service/auth_service.dart';
 
 class PetsScreen extends StatefulWidget {
   const PetsScreen({super.key});
@@ -35,6 +14,9 @@ class PetsScreen extends StatefulWidget {
 }
 
 class _PetsScreenState extends State<PetsScreen> {
+  final PetService _petService = PetService();
+  final AuthService _authService = AuthService();
+
   // TODO: Replace with actual service when API is ready
   List<pmodel.Pet> pets = [];
   bool isLoading = true;
@@ -53,17 +35,24 @@ class _PetsScreenState extends State<PetsScreen> {
         error = null;
       });
 
-      // TODO: Replace with service call when API is ready
-      // Using mock data for now
-      await Future.delayed(
-        const Duration(milliseconds: 500),
-      ); // Simulate network delay
-      final loadedPets = mockPets;
+      // Get current user ID
+      final userId = _authService.userId ?? 'TUOC2025083653MPR';
 
-      setState(() {
-        pets = loadedPets;
-        isLoading = false;
-      });
+      // Call API to get pets
+      final response = await _petService.getUserPets(accountId: userId);
+
+      if (response.success && response.data != null) {
+        setState(() {
+          pets = response.data!;
+          isLoading = false;
+        });
+      } else {
+        setState(() {
+          pets = [];
+          isLoading = false;
+          error = response.message ?? 'Không thể tải danh sách thú cưng';
+        });
+      }
     } catch (e) {
       setState(() {
         pets = [];
@@ -75,12 +64,12 @@ class _PetsScreenState extends State<PetsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    Widget body;
 
-    if (error != null) {
-      return Center(
+    if (isLoading) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (error != null) {
+      body = Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -109,10 +98,8 @@ class _PetsScreenState extends State<PetsScreen> {
           ],
         ),
       );
-    }
-
-    if (pets.isEmpty) {
-      return Center(
+    } else if (pets.isEmpty) {
+      body = Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -133,32 +120,21 @@ class _PetsScreenState extends State<PetsScreen> {
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: () => NavigateHelper.goToAddPet(context),
+              onPressed: () async {
+                final result = await NavigateHelper.goToAddPet(context);
+                // Reload danh sách nếu có pet mới được tạo
+                if (result == 'created') {
+                  await _loadPets();
+                }
+              },
               icon: const Icon(Icons.add),
               label: const Text('Thêm thú cưng'),
             ),
           ],
         ),
       );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Thú cưng của tôi'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => NavigateHelper.goToAddPet(context),
-            tooltip: 'Thêm thú cưng',
-          ),
-        ],
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => NavigateHelper.pop(context),
-          tooltip: 'Quay lại',
-        ),
-      ),
-      body: RefreshIndicator(
+    } else {
+      body = RefreshIndicator(
         onRefresh: _loadPets,
         child: ListView.separated(
           padding: const EdgeInsets.all(12),
@@ -187,10 +163,16 @@ class _PetsScreenState extends State<PetsScreen> {
                 contentPadding: EdgeInsets.zero,
                 leading: CircleAvatar(
                   radius: 24,
-                  backgroundImage: pet.petImage.isNotEmpty
-                      ? AssetImage(pet.petImage)
+                  backgroundImage:
+                      pet.petImageNullable != null &&
+                          pet.petImageNullable!.isNotEmpty
+                      ? (pet.petImageNullable!.startsWith('http')
+                            ? NetworkImage(pet.petImageNullable!)
+                            : AssetImage(pet.petImageNullable!))
                       : null,
-                  child: pet.petImage.isEmpty
+                  child:
+                      (pet.petImageNullable == null ||
+                          pet.petImageNullable!.isEmpty)
                       ? Icon(Icons.pets, color: Colors.grey[600])
                       : null,
                 ),
@@ -201,11 +183,9 @@ class _PetsScreenState extends State<PetsScreen> {
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text('${pet.petTypeNullable ?? 'N/A'}'),
                     Text(
-                      '${pet.petTypeNullable ?? 'N/A'} • ${pet.sizeNullable ?? 'Medium'}',
-                    ),
-                    Text(
-                      '${_calculateAge(pet.dateOfBirth)} tuổi',
+                      '${_calculateAge(pet.dateOfBirthNullable)} tuổi',
                       style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                     ),
                   ],
@@ -217,11 +197,60 @@ class _PetsScreenState extends State<PetsScreen> {
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemCount: pets.length,
         ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Thú cưng của tôi',
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18),
+        ),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
+        elevation: 0.5,
+        shadowColor: Colors.black12,
+        surfaceTintColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black87),
+          onPressed: () => Navigator.of(context).pop(),
+          tooltip: 'Quay lại',
+          style: IconButton.styleFrom(
+            backgroundColor: Colors.grey.shade50,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        ),
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 8),
+            child: IconButton(
+              icon: const Icon(Icons.add, color: Colors.teal),
+              onPressed: () async {
+                final result = await NavigateHelper.goToAddPet(context);
+                // Reload danh sách nếu có pet mới được tạo
+                if (result == 'created') {
+                  await _loadPets();
+                }
+              },
+              tooltip: 'Thêm thú cưng',
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.teal.shade50,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
+      body: body,
     );
   }
 
-  String _calculateAge(DateTime birthDate) {
+  String _calculateAge(DateTime? birthDate) {
+    if (birthDate == null) return '0';
     final now = DateTime.now();
     final age = now.year - birthDate.year;
     if (now.month < birthDate.month ||

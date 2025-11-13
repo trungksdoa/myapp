@@ -5,9 +5,9 @@ import 'package:myapp/core/utils/device_size.dart';
 import 'package:myapp/core/utils/logger_service.dart';
 import 'package:myapp/features/auth/service/auth_service.dart';
 import 'package:myapp/features/shop/service/appointment-service.dart';
-import 'package:myapp/features/shop/service/interface/appointment-interface.dart';
-import 'package:myapp/features/shop/service/interface/service-interface.dart';
-import 'package:myapp/features/shop/service/interface/service_category.dart';
+import 'package:myapp/features/shop/interface/appointment-interface.dart';
+import 'package:myapp/features/shop/interface/service-interface.dart';
+import 'package:myapp/features/shop/interface/service_category.dart';
 import 'package:myapp/features/shop/model/booking_item.dart';
 import 'package:myapp/shared/widgets/common/app_spacing.dart';
 import 'package:myapp/route/navigate_helper.dart'; // ✅ Thêm import này

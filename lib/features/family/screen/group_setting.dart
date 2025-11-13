@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:myapp/features/auth/service/auth_service.dart';
-import 'package:myapp/core/RoleManage.dart';
 import 'package:myapp/core/utils/device_size.dart';
 import 'package:myapp/core/utils/logger_service.dart';
-import 'package:myapp/core/utils/security_storage.dart';
 import 'package:myapp/route/navigate_helper.dart';
 import 'package:myapp/service/notification_service.dart';
 import 'package:myapp/shared/widgets/dialogs/custom_diaglog.dart';
+import 'package:myapp/features/family/service/group_service.dart';
+import 'package:myapp/shared/model/group.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class GroupSetting extends StatefulWidget {
   final String? groupId;
-  const GroupSetting({super.key, this.groupId});
+  final bool isAdmin;
+
+  const GroupSetting({super.key, this.groupId, required this.isAdmin});
 
   @override
   State<GroupSetting> createState() => _GroupSettingState();
@@ -29,34 +31,27 @@ List<dynamic> listMenu = [
 
 class _GroupSettingState extends State<GroupSetting> {
   final AuthService _authService = AuthService();
+  final GroupService _groupService = GroupService();
 
   /// Get current user info
   String? get currentUserId => _authService.userId;
   Map<String, dynamic>? get userData => _authService.userData;
 
-  bool isAdmin = false;
-  // Future<bool> isGroupAdmin = RoleManager.hasRole("BOSS");
+  List<GroupMember> members = [];
+  bool isLoadingMembers = true;
 
-  isAdminCheck() async {
-    bool admin = await RoleManager.hasRole("BOSS");
+  bool get _isGroupLeader {
+    // Debug log to check values
+    print('=== CHECKING GROUP LEADER ===');
+    print('Current userId: "$currentUserId"');
 
-    LoggerService.instance.d("Admin status: $admin");
-    setState(() {
-      // Cập nhật trạng thái isAdmin
-      isAdmin = admin;
-    });
-  }
+    // Check if current user is group leader by checking if userId is in members
+    final isLeader = members.any((member) => member.accountId == currentUserId);
+    print('Members count: ${members.length}');
+    print('Is userId in members: $isLeader');
+    print('============================');
 
-  void checkRoleStatus() async {
-    final userData = _authService.userData;
-    final authRole = userData?['role'];
-    final storedRole = await SecureStorageService.getUserRole();
-    LoggerService.instance.d(
-      'Auth service role: $authRole, Stored role: $storedRole',
-    );
-
-    final hasRole = await RoleManager.hasRole("BOSS");
-    LoggerService.instance.d('RoleManager.hasRole("BOSS") returned: $hasRole');
+    return isLeader;
   }
 
   void checkNotificationPermission() async {
@@ -70,11 +65,100 @@ class _GroupSettingState extends State<GroupSetting> {
   @override
   void initState() {
     super.initState();
-    isAdminCheck(); // Call the check when screen initializes
+    _loadGroupMembers();
+  }
+
+  Future<void> _loadGroupMembers() async {
+    if (widget.groupId == null) return;
+
+    setState(() {
+      isLoadingMembers = true;
+    });
+
+    try {
+      final members = await _groupService.getGroupMembers(
+        groupId: widget.groupId,
+      );
+      setState(() {
+        this.members = members;
+        isLoadingMembers = false;
+      });
+    } catch (e) {
+      LoggerService.instance.d('Failed to load group members: $e');
+      setState(() {
+        isLoadingMembers = false;
+      });
+    }
   }
 
   void _navigateMembers() {
-    NavigateHelper.goToSettingGroupMembers(context, widget.groupId!);
+    NavigateHelper.goToSettingGroupMembers(
+      context,
+      widget.groupId!,
+      widget.isAdmin,
+    );
+  }
+
+  void _showDeleteGroupDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Xác nhận xóa nhóm'),
+          content: const Text(
+            'Bạn có chắc chắn muốn xóa nhóm này không? Tất cả dữ liệu nhóm sẽ bị mất và không thể khôi phục.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Hủy'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(context).pop(); // Close dialog
+
+                // Show loading
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Đang xóa nhóm...')),
+                );
+
+                try {
+                  final success = await _groupService.deleteGroup(
+                    groupId: widget.groupId!,
+                    userId: currentUserId!,
+                  );
+
+                  if (success) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Xóa nhóm thành công')),
+                    );
+                    // Navigate back
+                    context.pop();
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Không thể xóa nhóm. Vui lòng thử lại.'),
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  LoggerService.instance.d('Delete group error: $e');
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Lỗi khi xóa nhóm. Vui lòng thử lại.'),
+                    ),
+                  );
+                }
+              },
+              child: const Text(
+                'Xóa nhóm',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   /// Check if can navigate back
@@ -184,7 +268,7 @@ class _GroupSettingState extends State<GroupSetting> {
                     ),
                   );
                 }),
-                if (isAdmin)
+                if (_isGroupLeader)
                   Container(
                     margin: EdgeInsets.only(bottom: responsivePadding),
                     decoration: BoxDecoration(
@@ -276,7 +360,7 @@ class _GroupSettingState extends State<GroupSetting> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  if (isAdmin)
+                  if (_isGroupLeader)
                     Container(
                       margin: EdgeInsets.only(bottom: responsivePadding),
                       decoration: BoxDecoration(
@@ -303,36 +387,7 @@ class _GroupSettingState extends State<GroupSetting> {
                           ),
                         ),
                         onTap: () {
-                          showDialog(
-                            context: context,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: const Text('Xác nhận xóa nhóm'),
-                                content: const Text(
-                                  'Bạn có chắc chắn muốn xóa nhóm này không? Tất cả dữ liệu nhóm sẽ bị mất và không thể khôi phục.',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.of(context).pop(),
-                                    child: const Text('Hủy'),
-                                  ),
-                                  TextButton(
-                                    onPressed: () {
-                                      // TODO: Implement delete group logic here
-                                      // For now, just navigate back
-                                      Navigator.of(context).pop();
-                                      context.pop();
-                                    },
-                                    child: const Text(
-                                      'Xóa nhóm',
-                                      style: TextStyle(color: Colors.red),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          );
+                          _showDeleteGroupDialog();
                         },
                       ),
                     ),

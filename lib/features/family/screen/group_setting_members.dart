@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:myapp/core/RoleManage.dart';
 import 'package:myapp/core/utils/device_size.dart';
-import 'package:myapp/core/utils/logger_service.dart';
+import 'package:myapp/features/family/service/group_service.dart';
+import 'package:myapp/shared/model/group.dart';
 import 'package:myapp/shared/widgets/common/custom_card.dart';
 import 'package:myapp/shared/widgets/common/custom_elevated_button.dart';
 import 'package:myapp/shared/widgets/common/custom_text.dart';
@@ -12,69 +12,38 @@ import 'package:myapp/features/auth/service/auth_service.dart';
 
 class GroupSettingMembers extends StatefulWidget {
   final String? groupId;
-  const GroupSettingMembers({super.key, this.groupId});
+  final bool isAdmin;
+  const GroupSettingMembers({super.key, this.groupId, required this.isAdmin});
 
   @override
   State<GroupSettingMembers> createState() => _GroupSettingMembersState();
 }
 
 // Mock data for members
-List<Map<String, dynamic>> members = [
-  {
-    'name': 'Admin',
-    'avatar': 'assets/images/home1.jpg',
-    'role': 'admin',
-    'id': '1',
-  },
-  {
-    'name': 'Michel',
-    'avatar': 'assets/images/home1.jpg',
-    'role': 'member',
-    'id': '2',
-  },
-  {
-    'name': 'Michel',
-    'avatar': 'assets/images/home1.jpg',
-    'role': 'member',
-    'id': '3',
-  },
-  {
-    'name': 'Michel',
-    'avatar': 'assets/images/home1.jpg',
-    'role': 'member',
-    'id': '4',
-  },
-];
 
 class _GroupSettingMembersState extends State<GroupSettingMembers> {
+  // Future<bool> isGroupAdmin = RoleManager.hasRole("BOSS");
+  final GroupService groupService = GroupService();
   final AuthService _authService = AuthService();
 
-  /// Check if user is authenticated
-  Future<bool> get isAuthenticated => _authService.isAuthenticated();
+  List<GroupMember> members = [];
 
-  /// Get current user info
-  String? get currentUserId => _authService.userId;
-
-  bool isAdmin = false;
-  // Future<bool> isGroupAdmin = RoleManager.hasRole("BOSS");
-
-  isAdminCheck() async {
-    bool admin = await RoleManager.hasRole("BOSS");
-
-    LoggerService.instance.d("Admin status: $admin");
-    setState(() {
-      // Cập nhật trạng thái isAdmin
-      isAdmin = admin;
-    });
-  }
+  String get userId => _authService.userId!;
 
   @override
   void initState() {
     super.initState();
-    isAdminCheck();
+    _loadGroupMembers();
   }
 
-  void _handleRemoveMember(Map<String, dynamic> member) {
+  _loadGroupMembers() async {
+    final members = await groupService.getGroupMembers(groupId: widget.groupId);
+    setState(() {
+      this.members = members;
+    });
+  }
+
+  void _handleRemoveMember(GroupMember member) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -85,7 +54,7 @@ class _GroupSettingMembersState extends State<GroupSettingMembers> {
           ),
           content: CustomText.body(
             text:
-                'Bạn có chắc chắn muốn xóa ${member['name']} khỏi nhóm không?',
+                'Bạn có chắc chắn muốn xóa ${member.accountId} khỏi nhóm không?',
           ),
           actions: [
             TextButton(
@@ -108,7 +77,7 @@ class _GroupSettingMembersState extends State<GroupSettingMembers> {
     );
   }
 
-  void _handleMemberLongPress(Map<String, dynamic> member) {
+  void _handleMemberLongPress(GroupMember member) {
     showModalBottomSheet(
       context: context,
       builder: (BuildContext context) {
@@ -176,15 +145,6 @@ class _GroupSettingMembersState extends State<GroupSettingMembers> {
                 ),
               ),
             ),
-            flexibleSpace: FlexibleSpaceBar(
-              title: CustomText.title(
-                text: 'Danh sách thành viên',
-                color: Colors.black,
-              ),
-              background: Container(
-                decoration: const BoxDecoration(color: Colors.white),
-              ),
-            ),
           ),
           SliverPadding(
             padding: EdgeInsets.symmetric(
@@ -223,24 +183,24 @@ class _GroupSettingMembersState extends State<GroupSettingMembers> {
                 ...members.map((member) {
                   return MemberCard(
                     member: member,
-                    isAdmin: isAdmin,
-                    onRemovePressed: member['role'] != 'admin'
-                        ? () => _handleRemoveMember(member)
-                        : null,
-                    onLongPress: () => _handleMemberLongPress(member),
+                    onRemovePressed: () => _handleRemoveMember(member),
+                    onLongPress: () =>
+                        widget.isAdmin ? _handleMemberLongPress(member) : null,
+                    leaderId: userId,
                   );
                 }),
 
-                // Invite button
-                Container(
-                  margin: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                  child: CustomElevatedButton.primary(
-                    text: 'Mời thêm thành viên',
-                    onPressed: () {
-                      // TODO: Implement invite member
-                    },
+                // Invite button - only show for group leader
+                if (widget.isAdmin)
+                  Container(
+                    margin: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                    child: CustomElevatedButton.primary(
+                      text: 'Mời thêm thành viên',
+                      onPressed: () {
+                        // TODO: Implement invite member
+                      },
+                    ),
                   ),
-                ),
               ]),
             ),
           ),

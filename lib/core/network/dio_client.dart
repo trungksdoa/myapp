@@ -18,9 +18,9 @@ class DioClient {
     _currentBaseUrl = baseUrl;
     _dio = Dio();
     _dio.options.baseUrl = baseUrl;
-    _dio.options.connectTimeout = const Duration(seconds: 30);
-    _dio.options.receiveTimeout = const Duration(seconds: 30);
-    _dio.options.sendTimeout = const Duration(seconds: 30);
+    _dio.options.connectTimeout = const Duration(seconds: 60);
+    _dio.options.receiveTimeout = const Duration(seconds: 60);
+    _dio.options.sendTimeout = const Duration(seconds: 60);
 
     // Add interceptors
     _dio.interceptors.add(AuthInterceptor(_dio, onAuthFailure: onAuthFailure));
@@ -31,14 +31,13 @@ class DioClient {
   Dio _createDioWithBaseUrl(String baseUrl) {
     final dio = Dio();
     dio.options.baseUrl = baseUrl;
-    dio.options.connectTimeout = const Duration(seconds: 30);
+    dio.options.connectTimeout = const Duration(seconds: 30); // Reduced timeout
     dio.options.receiveTimeout = const Duration(seconds: 30);
     dio.options.sendTimeout = const Duration(seconds: 30);
 
-    // Copy interceptors from main instance
-    for (final interceptor in _dio.interceptors) {
-      dio.interceptors.add(interceptor);
-    }
+    // Add interceptors directly instead of copying
+    dio.interceptors.add(AuthInterceptor(dio, onAuthFailure: () {}));
+    dio.interceptors.add(LoggingInterceptor());
 
     return dio;
   }

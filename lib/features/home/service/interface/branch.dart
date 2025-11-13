@@ -1,4 +1,5 @@
 /// Branch models và interfaces
+library;
 
 class Branch {
   final String id;

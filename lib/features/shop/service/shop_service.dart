@@ -1,7 +1,8 @@
 import 'package:myapp/core/network/dio_client.dart';
-import 'package:myapp/features/shop/service/interface/shop-interface.dart';
-import 'package:myapp/features/shop/service/interface/i_shop_service.dart';
+import 'package:myapp/features/shop/interface/shop-interface.dart';
+import 'package:myapp/features/shop/interface/i_shop_service.dart';
 import 'package:myapp/core/utils/logger_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final logger = LoggerService.instance;
 
@@ -17,7 +18,8 @@ class ShopService implements IShopService {
   bool _isInitialized = false;
 
   // Base URL cho shop API
-  static const String _baseUrl = "https://shop.devnest.io.vn";
+  static String get _baseUrl =>
+      dotenv.env['SHOP_BASE_URL'] ?? "https://shop.devnest.io.vn";
 
   // Prefix endpoint
   static const String _apiPrefix = '/api/shop';

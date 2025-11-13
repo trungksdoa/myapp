@@ -2,6 +2,7 @@ import 'package:myapp/core/utils/logger_service.dart';
 import 'interface/branch_interface.dart';
 import 'interface/branch.dart';
 import 'package:myapp/core/network/dio_client.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final logger = LoggerService.instance;
 
@@ -17,7 +18,8 @@ class BranchService implements IBranchService {
   bool _isInitialized = false;
 
   // Base URL cho branch API
-  static const String _baseUrl = "https://branch.devnest.io.vn";
+  static String get _baseUrl =>
+      dotenv.env['BRANCH_BASE_URL'] ?? 'https://branch.devnest.io.vn';
 
   // Prefix endpoint
   static const String _apiPrefix = '/api/branches';

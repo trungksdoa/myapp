@@ -46,12 +46,35 @@ class PetDetailCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Text(
-                    'Chi tiết thú cưng',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                  Expanded(
+                    child: Text(
+                      'Chi tiết thú cưng',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
                     ),
+                  ),
+                  IconButton(
+                    onPressed: () async {
+                      final result = await NavigateHelper.goToAddPet(
+                        context,
+                        pet: pet,
+                      );
+                      // Trả về 'updated' nếu pet được cập nhật
+                      if (result == 'updated') {
+                        Navigator.of(context).pop('updated');
+                      }
+                    },
+                    icon: const Icon(Icons.edit, color: Colors.teal),
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.teal.shade50,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    tooltip: 'Chỉnh sửa thú cưng',
                   ),
                 ],
               ),

@@ -1,7 +1,8 @@
 import 'package:myapp/core/network/dio_client.dart';
-import 'package:myapp/features/shop/service/interface/service-interface.dart';
-import 'package:myapp/features/shop/service/interface/i_service_service.dart';
+import 'package:myapp/features/shop/interface/service-interface.dart';
+import 'package:myapp/features/shop/interface/i_service_service.dart';
 import 'package:myapp/core/utils/logger_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final logger = LoggerService.instance;
 
@@ -17,7 +18,8 @@ class ServiceService implements IServiceService {
   bool _isInitialized = false;
 
   // Base URL cho service API
-  static const String _baseUrl = "https://service.devnest.io.vn";
+  static String get _baseUrl =>
+      dotenv.env['SERVICE_BASE_URL'] ?? "https://service.devnest.io.vn";
 
   // Prefix endpoint
   static const String _apiPrefix = '/api/service';

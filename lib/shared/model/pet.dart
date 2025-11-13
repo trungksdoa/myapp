@@ -84,7 +84,7 @@ class Pet {
       dateOfBirth: json['dateOfBirth'] != null
           ? DateTime.parse(json['dateOfBirth'] as String)
           : null,
-      petImage: json['petImage'] as String?,
+      petImage: json['imgUrls'] as String? ?? json['petImage'] as String?,
       petType: json['petType'] as String?,
       size: json['size'] as String?,
       gender: json['gender'] as String?,

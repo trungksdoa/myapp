@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 // ignore: depend_on_referenced_packages
 import 'package:intl/intl.dart';
 import 'package:myapp/shared/model/pet.dart';
+import 'package:myapp/features/auth/service/auth_service.dart';
+import 'package:myapp/features/personal/service/pet_service.dart';
+import 'package:myapp/core/utils/logger_service.dart';
 
 class PetFormScreen extends StatefulWidget {
   final Pet? pet;
@@ -13,6 +16,14 @@ class PetFormScreen extends StatefulWidget {
 
 class _PetFormScreenState extends State<PetFormScreen> {
   final formKey = GlobalKey<FormState>();
+
+  // Services
+  final PetService _petService = PetService();
+  final AuthService _authService = AuthService();
+  final logger = LoggerService.instance;
+
+  // State variables
+  bool _isLoading = false;
   late final name = TextEditingController(text: widget.pet?.petName);
   late final dob = TextEditingController(
     text: widget.pet?.dateOfBirth != null
@@ -22,6 +33,141 @@ class _PetFormScreenState extends State<PetFormScreen> {
   late final species = TextEditingController(text: widget.pet?.petType);
   late final size = TextEditingController(text: widget.pet?.size);
   late final gender = ValueNotifier<String>(widget.pet?.gender ?? 'Đực');
+
+  Future<void> _createPet() async {
+    if (!formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Lấy account ID từ AuthService
+      final accountId = _authService.userId;
+      if (accountId == null) {
+        throw Exception('Không tìm thấy thông tin tài khoản');
+      }
+
+      // Chuyển đổi ngày tháng sang format yyyy-MM-dd
+      String? birthdayFormatted;
+      if (dob.text.isNotEmpty) {
+        final parsedDate = DateFormat('dd/MM/yyyy').tryParse(dob.text);
+        if (parsedDate != null) {
+          birthdayFormatted = DateFormat('yyyy-MM-dd').format(parsedDate);
+        }
+      }
+
+      final response = await _petService.createPet(
+        accountId: accountId,
+        name: name.text.trim(),
+        petType: species.text.trim(),
+        birthday: birthdayFormatted,
+        size: size.text.trim().isNotEmpty ? size.text.trim() : null,
+        gender: gender.value,
+      );
+
+      if (response.success) {
+        // Hiển thị thông báo thành công
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(response.message ?? 'Tạo thú cưng thành công'),
+              backgroundColor: Colors.green,
+            ),
+          );
+
+          // Trả về 'created' để signal cho màn hình trước reload
+          Navigator.of(context).pop('created');
+        }
+      } else {
+        throw Exception(response.message ?? 'Tạo thú cưng thất bại');
+      }
+    } catch (e) {
+      logger.d('[PetFormScreen] Create pet error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Lỗi: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _updatePet() async {
+    if (!formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Lấy account ID từ AuthService
+      final accountId = _authService.userId;
+      if (accountId == null) {
+        throw Exception('Không tìm thấy thông tin tài khoản');
+      }
+
+      // Kiểm tra petId
+      final petId = widget.pet?.petId;
+      if (petId == null) {
+        throw Exception('Không tìm thấy ID thú cưng');
+      }
+
+      // Chuyển đổi ngày tháng sang format yyyy-MM-dd
+      String? birthdayFormatted;
+      if (dob.text.isNotEmpty) {
+        final parsedDate = DateFormat('dd/MM/yyyy').tryParse(dob.text);
+        if (parsedDate != null) {
+          birthdayFormatted = DateFormat('yyyy-MM-dd').format(parsedDate);
+        }
+      }
+
+      final response = await _petService.updatePet(
+        petId: petId.toString(),
+        accountId: accountId,
+        name: name.text.trim(),
+        petType: species.text.trim(),
+        birthday: birthdayFormatted,
+        size: size.text.trim().isNotEmpty ? size.text.trim() : null,
+        gender: gender.value,
+      );
+
+      if (response.success) {
+        // Hiển thị thông báo thành công
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(response.message ?? 'Cập nhật thú cưng thành công'),
+              backgroundColor: Colors.green,
+            ),
+          );
+
+          // Trả về 'updated' để signal cho màn hình trước reload
+          Navigator.of(context).pop('updated');
+        }
+      } else {
+        throw Exception(response.message ?? 'Cập nhật thú cưng thất bại');
+      }
+    } catch (e) {
+      logger.d('[PetFormScreen] Update pet error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Lỗi: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -240,20 +386,17 @@ class _PetFormScreenState extends State<PetFormScreen> {
                   ],
                 ),
                 child: ElevatedButton(
-                  onPressed: () {
-                    if (!formKey.currentState!.validate()) return;
-                    final pet = Pet(
-                      petId: widget.pet?.petId,
-                      petName: name.text,
-                      dateOfBirth: dob.text.isNotEmpty
-                          ? DateFormat('dd/MM/yyyy').tryParse(dob.text)
-                          : null,
-                      petType: species.text,
-                      size: size.text,
-                      gender: gender.value,
-                    );
-                    Navigator.of(context).pop(pet);
-                  },
+                  onPressed: _isLoading
+                      ? null
+                      : () {
+                          if (widget.pet != null) {
+                            // Edit mode - gọi API update
+                            _updatePet();
+                          } else {
+                            // Create mode - gọi API create
+                            _createPet();
+                          }
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.transparent,
                     shadowColor: Colors.transparent,
@@ -261,14 +404,25 @@ class _PetFormScreenState extends State<PetFormScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  child: Text(
-                    isEdit ? 'Lưu thay đổi' : 'Tạo mới',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
+                          ),
+                        )
+                      : Text(
+                          isEdit ? 'Lưu thay đổi' : 'Tạo mới',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
             ],

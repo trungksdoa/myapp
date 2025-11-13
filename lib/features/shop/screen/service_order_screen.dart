@@ -286,7 +286,7 @@ class _ServiceOrderScreenState extends State<ServiceOrderScreen> {
                           product.productName,
                           '60 phút',
                           'Liên hệ',
-                          product.description,
+                          product.description ?? "Không có mô tả",
                           widget.datetime ?? 'Chưa chọn thời gian',
                         )
                       else
@@ -341,7 +341,7 @@ class _ServiceOrderScreenState extends State<ServiceOrderScreen> {
                       item.quantity,
                     );
                   }
-                }).toList(),
+                }),
               ],
             ),
           );

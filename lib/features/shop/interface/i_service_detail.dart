@@ -1,6 +1,6 @@
 // lib/features/service_detail/services/interface/i_service_detail_service.dart
 
-import 'package:myapp/features/shop/service/interface/service-detail-interface.dart';
+import 'package:myapp/features/shop/interface/service-detail-interface.dart';
 
 abstract class IServiceDetailService {
   /// Get all service details with pagination and sorting

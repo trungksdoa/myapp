@@ -1,16 +1,35 @@
 import 'package:flutter/material.dart';
-import 'package:myapp/route/navigate_helper.dart';
 import 'package:myapp/shared/widgets/common/custom_card.dart';
 import 'package:myapp/shared/widgets/common/custom_text.dart';
 import 'package:myapp/shared/widgets/common/app_spacing.dart';
+import 'package:myapp/features/shop/interface/shop-interface.dart';
+import 'package:myapp/features/shop/screen/shop_category_screen.dart';
 
 class ShopRoutingScreen extends StatelessWidget {
-  const ShopRoutingScreen({super.key});
+  final Shop shop;
+
+  const ShopRoutingScreen({super.key, required this.shop});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_ios, color: Colors.black87),
+        ),
+        title: Text(
+          shop.name,
+          style: const TextStyle(
+            color: Colors.black87,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        centerTitle: true,
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -30,14 +49,8 @@ class ShopRoutingScreen extends StatelessWidget {
                           children: [
                             SizedBox(height: isSmallScreen ? 20 : 40),
                             // Welcome section
-                            CustomText.title(
-                              text: 'Chào mừng đến với chúng tôi',
-                              color: Colors.black87,
-                              textAlign: TextAlign.center,
-                            ),
-                            AppSpacing.verticalSM,
                             CustomText.body(
-                              text: 'Chọn loại sản phẩm bạn muốn xem',
+                              text: 'Chọn loại sản phẩm',
                               color: Colors.grey.shade600,
                               textAlign: TextAlign.center,
                             ),
@@ -48,19 +61,6 @@ class ShopRoutingScreen extends StatelessWidget {
                         // Service options section
                         Column(
                           children: [
-                            _buildOptionCard(
-                              context: context,
-                              title: 'Dịch Vụ',
-                              subtitle:
-                                  'Khám chữa bệnh, spa, grooming, khách sạn thú cưng',
-                              icon: Icons.medical_services,
-                              color: Colors.blue,
-                              onTap: () =>
-                                  NavigateHelper.goToShopServices(context),
-                              isSmallScreen: isSmallScreen,
-                            ),
-                            SizedBox(height: isSmallScreen ? 16 : 24),
-
                             // Product option
                             _buildOptionCard(
                               context: context,
@@ -69,8 +69,16 @@ class ShopRoutingScreen extends StatelessWidget {
                                   'Thức ăn, đồ chơi, phụ kiện, thuốc cho thú cưng',
                               icon: Icons.shopping_bag,
                               color: Colors.orange,
-                              onTap: () =>
-                                  NavigateHelper.goToShopProducts(context),
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ShopCategoryScreen(
+                                    shopId: shop.id,
+                                    shopName: shop.name,
+                                    categoryType: 'product',
+                                  ),
+                                ),
+                              ),
                               isSmallScreen: isSmallScreen,
                             ),
                           ],

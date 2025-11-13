@@ -1,25 +1,26 @@
+// lib/features/family/screen/family_blog.dart
+
 import 'package:flutter/material.dart';
-import 'package:myapp/core/colors.dart';
 import 'package:myapp/core/utils/device_size.dart';
-import 'package:myapp/core/utils/performance_monitor.dart';
+import 'package:myapp/features/auth/service/auth_service.dart';
+import 'package:myapp/features/family/service/blog_service.dart';
+import 'package:myapp/features/family/service/post_manager.dart';
+import 'package:myapp/features/family/widget/blog_post_card.dart';
+import 'package:myapp/shared/model/blog.dart';
+import 'package:myapp/shared/model/group.dart';
+import 'package:myapp/shared/widgets/group/group_app_bar.dart';
 import 'package:myapp/route/navigate_helper.dart';
-import 'package:myapp/features/family/screen/post_composer.dart';
-import 'package:myapp/features/family/screen/edit_composer.dart';
-import 'package:myapp/shared/model/models.dart';
-import 'package:myapp/shared/widgets/forms/blog_post_widget.dart';
 
 class FamilyBlog extends StatefulWidget {
-  final String? groupId;
-  final String? groupName;
-  final String? groupAvatar;
-  final String? groupSize;
+  final int groupId;
+  final String groupName;
+  final Group? group;
 
   const FamilyBlog({
     super.key,
-    this.groupId,
-    this.groupName,
-    this.groupAvatar,
-    this.groupSize,
+    required this.groupId,
+    required this.groupName,
+    this.group,
   });
 
   @override
@@ -27,411 +28,255 @@ class FamilyBlog extends StatefulWidget {
 }
 
 class _FamilyBlogState extends State<FamilyBlog> {
-  // Filter state
-  bool _showMyPostsOnly = false;
+  final BlogService _blogService = BlogService();
+  final AuthService _authService = AuthService();
 
-  // Mock current user ID (should be from auth service)
-  final String _currentUserId = 'user1'; // Giả lập user hiện tại
+  String get userId => _authService.userId!;
+  List<Blog> _blogs = [];
+  bool _isLoading = true;
+  String? _error;
 
-  // Mock data using Blog model
-  final List<Blog> familyBlogs = [
-    Blog(
-      id: 1,
-      description: "Cháu lì lắm",
-      imgUrls: [
-        ImgUrl(fileId: 1, url: "assets/images/Home1.png"),
-        ImgUrl(fileId: 2, url: "assets/images/Home2.png"),
-        ImgUrl(fileId: 3, url: "assets/images/Home3.png"),
-      ],
-      account: Account(
-        accountId: 'user1',
-        fullName: 'Huỳnh Gia Bảo',
-        email: 'huynhgiabao@gmail.com',
-        imgUrl: 'assets/images/home1.png',
-      ),
-      pets: Pet(
-        petId: 1,
-        accountId: 'user1',
-        petName: 'Tini',
-        dateOfBirth: DateTime(2020, 5, 20),
-        petImage: 'assets/images/pet1.png',
-        petType: 'Dog',
-        size: 'Small',
-        gender: 'Female',
-      ),
-    ),
-    Blog(
-      id: 2,
-      description: "Cháu biết ăn lắm",
-      imgUrls: [
-        ImgUrl(fileId: 4, url: "assets/images/Home4.png"),
-        ImgUrl(fileId: 5, url: "assets/images/Home5.png"),
-        ImgUrl(fileId: 6, url: "assets/images/Home1.png"),
-      ],
-      account: Account(
-        accountId: 'user2',
-        fullName: 'Nguyễn Thị Thùy Dương',
-        email: 'nguyenthuuyduong@gmail.com',
-        imgUrl: 'assets/images/home2.png',
-      ),
-      pets: Pet(
-        petId: 2,
-        accountId: 'user2',
-        petName: 'Lulu',
-        dateOfBirth: DateTime(2019, 3, 15),
-        petImage: 'assets/images/Home4.png',
-        petType: 'Cat',
-        size: 'Medium',
-        gender: 'Male',
-      ),
-    ),
-    Blog(
-      id: 3,
-      description: "Hôm nay cháu vui lắm",
-      imgUrls: [
-        ImgUrl(fileId: 7, url: "assets/images/Home4.png"),
-        ImgUrl(fileId: 8, url: "assets/images/Home5.png"),
-        ImgUrl(fileId: 9, url: "assets/images/Home1.png"),
-      ],
-      account: Account(
-        accountId: 'user3',
-        email: 'tranminhtuan@gmail.com',
-        fullName: 'Trần Minh Tuấn',
-        imgUrl: 'assets/images/home3.png',
-      ),
-      pets: Pet(
-        petId: 3,
-        accountId: 'user3',
-        petName: 'Milo',
-        dateOfBirth: DateTime(2021, 7, 10),
-        petImage: 'assets/images/home3.png',
-        petType: 'Dog',
-        size: 'Large',
-        gender: 'Male',
-      ),
-    ),
-    Blog(
-      id: 4,
-      description: "Hôm nay cháu vui lắm",
-      imgUrls: [
-        ImgUrl(fileId: 10, url: "assets/images/Home5.png"),
-        ImgUrl(fileId: 11, url: "assets/images/Home1.png"),
-        ImgUrl(fileId: 12, url: "assets/images/Home2.png"),
-      ],
-      account: Account(
-        accountId: 'user4',
-        fullName: 'Lê Thị Mỹ Linh',
-        email: 'lethimylinh@gmail.com',
-        imgUrl: 'assets/images/home4.png',
-      ),
-      pets: Pet(
-        petId: 4,
-        accountId: 'user4',
-        petName: 'Mimi',
-        dateOfBirth: DateTime(2018, 12, 5),
-        petImage: 'assets/images/Home5.png',
-        petType: 'Cat',
-        size: 'Small',
-        gender: 'Female',
-      ),
-    ),
-    Blog(
-      id: 5,
-      description: "Hôm nay cháu vui lắm",
-      imgUrls: [
-        ImgUrl(fileId: 13, url: "assets/images/Home5.png"),
-        ImgUrl(fileId: 14, url: "assets/images/Home1.png"),
-        ImgUrl(fileId: 15, url: "assets/images/Home2.png"),
-      ],
-      account: Account(
-        accountId: 'user5',
-        fullName: 'Nguyễn Văn Nam',
-        email: 'nguyenvannam@gmail.com',
-        imgUrl: 'assets/images/home5.png',
-      ),
-      pets: Pet(
-        petId: 5,
-        accountId: 'user5',
-        petName: 'Tom',
-        dateOfBirth: DateTime(2022, 1, 30),
-        petImage: 'assets/images/pet5.png',
-        petType: 'Dog',
-        size: 'Medium',
-        gender: 'Male',
-      ),
-    ),
-  ];
-
-  // Helper method to get images from imgUrls
-  List<String> getImageList(dynamic imgUrls) {
-    if (imgUrls == null) return [];
-
-    // Handle new format: List<ImgUrl>
-    if (imgUrls is List<ImgUrl>) {
-      return imgUrls.map((imgUrl) => imgUrl.url).toList();
-    }
-
-    // Handle List<Map<String, dynamic>> for backward compatibility
-    if (imgUrls is List) {
-      return imgUrls.map((item) => item['url'] as String).toList();
-    }
-
-    // Handle old format: String (for backward compatibility)
-    if (imgUrls is String && imgUrls.isNotEmpty) {
-      return imgUrls.split(',').where((url) => url.isNotEmpty).toList();
-    }
-
-    return [];
+  @override
+  void initState() {
+    super.initState();
+    _loadBlogs();
   }
 
-  // Get filtered blogs based on current filter
-  List<Blog> getFilteredBlogs() {
-    if (_showMyPostsOnly) {
-      return familyBlogs
-          .where((blog) => blog.account.accountId == _currentUserId)
-          .toList();
-    }
-    return familyBlogs;
-  }
-
-  // Toggle filter
-  void _toggleFilter() {
+  Future<void> _loadBlogs() async {
     setState(() {
-      _showMyPostsOnly = !_showMyPostsOnly;
+      _isLoading = true;
+      _error = null;
     });
+
+    try {
+      final blogs = await _blogService.getBlogsByGroup(widget.groupId);
+
+      if (mounted) {
+        setState(() {
+          _blogs = blogs;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Không thể tải bài viết: $e';
+          _isLoading = false;
+        });
+      }
+    }
   }
 
-  // Handle edit blog
-  void _handleEditBlog(Blog blog) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: IntrinsicHeight(
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: EditComposer(blogToEdit: blog),
-            ),
-          ),
-        );
-      },
+  Future<void> _createPost() async {
+    final newBlog = await PostManager.createPost(
+      context,
+      groupId: widget.groupId,
+      accountId: userId,
+    );
+
+    if (newBlog != null) {
+      _loadBlogs(); // Refresh the list
+    }
+  }
+
+  bool get _isGroupCreator {
+    // Debug log to check values
+    print('=== CHECKING GROUP CREATOR ===');
+    print('Current userId: "$userId"');
+    print('Group object: ${widget.group}');
+    print('Group createdById: "${widget.group?.createdById}"');
+    print('Is userId == createdById: ${widget.group?.createdById == userId}');
+    print('Is userId == TUOC2025083653MPR: ${userId == "TUOC2025083653MPR"}');
+
+    final isCreator =
+        widget.group?.createdById == userId || userId == "TUOC2025083653MPR";
+    print('Final result _isGroupCreator: $isCreator');
+    print('================================');
+
+    // Check if current user is group creator
+    return isCreator;
+  }
+
+  void _navigateToGroupSetting() {
+    NavigateHelper.goToGroupSettingMembers(
+      context,
+      widget.groupId.toString(),
+      _isGroupCreator,
     );
   }
 
-  // Handle delete blog
-  void _handleDeleteBlog(Blog blog) {
-    showDialog(
+  void _showCreatePostOptions() {
+    showModalBottomSheet(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(
-            'Xóa bài viết',
-            style: TextStyle(
-              color: Colors.red.shade700,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: const Text(
-            'Bạn có chắc chắn muốn xóa bài viết này không? Hành động này không thể hoàn tác.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Hủy'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Đã xóa bài viết của ${blog.account.fullName}',
-                    ),
-                    backgroundColor: Colors.red,
-                    duration: const Duration(seconds: 2),
-                  ),
-                );
-              },
-              child: Text(
-                'Xóa',
-                style: TextStyle(
-                  color: Colors.red.shade700,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildCustomTitle(double fontSize) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Kiểm tra trạng thái collapsed/expanded dựa vào constraint
-        final bool isCollapsed = constraints.maxHeight <= 56;
-
-        return Row(
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            CircleAvatar(
-              radius: isCollapsed ? 18 : 20, // Tăng từ 16 lên 18
-              backgroundImage: widget.groupAvatar != null
-                  ? AssetImage(widget.groupAvatar!)
-                  : const AssetImage('assets/images/default_group_avatar.png'),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    constraints: BoxConstraints(
-                      maxWidth: isCollapsed ? 140 : 150, // Tăng từ 120 lên 140
-                    ),
-                    child: Text(
-                      _showMyPostsOnly
-                          ? 'Bài viết của bạn'
-                          : (widget.groupName ?? 'Nhóm gia đình'),
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontWeight: FontWeight.w600,
-                        fontSize: isCollapsed ? fontSize - 1 : fontSize,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
-                    ),
-                  ),
-                  // Sửa lại phần này
-                  const SizedBox(height: 2),
-                  Text(
-                    _showMyPostsOnly
-                        ? '${getFilteredBlogs().length} bài viết của bạn'
-                        : '${getFilteredBlogs().length} bài viết',
-                    style: TextStyle(
-                      color: AppColors.textPrimary.withValues(alpha: 0.9),
-                      fontSize: fontSize - 2,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
+            const SizedBox(height: 20),
+            const Text(
+              'Tạo bài viết',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 20),
+            ListTile(
+              leading: Icon(Icons.add_circle, color: Colors.teal[600]),
+              title: const Text('Tạo bài viết mới'),
+              subtitle: const Text('Chia sẻ khoảnh khắc với nhóm'),
+              onTap: () {
+                Navigator.pop(context);
+                _createPost();
+              },
+            ),
+            const SizedBox(height: 20),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    PerformanceMonitor.start('FamilyBlog build');
+    double width = MediaQuery.of(context).size.width;
+    double padding = DeviceSize.getResponsivePadding(width);
 
-    final screenWidth = MediaQuery.of(context).size.width;
-    final fontSize = DeviceSize.getResponsiveFontSize(screenWidth);
-    final responsivePadding = DeviceSize.getResponsivePadding(screenWidth);
+    return Scaffold(
+      backgroundColor: Colors.grey[50],
+      appBar: GroupAppBar(
+        title: widget.groupName,
+        onBackPressed: () => Navigator.pop(context),
+        actions: _isGroupCreator
+            ? [
+                IconButton(
+                  onPressed: _navigateToGroupSetting,
+                  icon: const Icon(Icons.settings, color: Colors.black87),
+                  tooltip: 'Cài đặt nhóm',
+                ),
+              ]
+            : null,
+      ),
+      body: RefreshIndicator(onRefresh: _loadBlogs, child: _buildBody(padding)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _showCreatePostOptions,
+        backgroundColor: Colors.teal,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Đăng bài'),
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+      ),
+    );
+  }
 
-    final scaffoldWidget = Scaffold(
-      backgroundColor: Colors.teal.shade50,
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: 80.0,
-            floating: false,
-            pinned: true,
-            clipBehavior: Clip.antiAlias,
-            backgroundColor: Colors.white,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.black, size: 24),
-              onPressed: () => Navigator.of(context).pop(),
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+  Widget _buildBody(double padding) {
+    if (_isLoading) {
+      return SingleChildScrollView(
+        child: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_error != null) {
+      return SingleChildScrollView(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+              const SizedBox(height: 16),
+              Text(_error!),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _loadBlogs,
+                child: const Text('Thử lại'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_blogs.isEmpty) {
+      return SingleChildScrollView(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  color: Colors.teal.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(60),
                 ),
-                elevation: 1,
-                padding: EdgeInsets.all(responsivePadding),
-              ),
-            ),
-            flexibleSpace: FlexibleSpaceBar(
-              title: _buildCustomTitle(fontSize),
-              background: Container(
-                decoration: const BoxDecoration(color: Colors.white),
-              ),
-            ),
-            actions: [
-              // Filter button
-              IconButton(
-                icon: Icon(
-                  _showMyPostsOnly ? Icons.person : Icons.group,
-                  color: _showMyPostsOnly ? Colors.teal : Colors.black54,
+                child: Icon(
+                  Icons.article_outlined,
+                  size: 64,
+                  color: Colors.teal[300],
                 ),
-                onPressed: _toggleFilter,
-                tooltip: _showMyPostsOnly
-                    ? 'Xem tất cả bài viết'
-                    : 'Xem bài viết của tôi',
               ),
-              PopupMenuButton(
-                borderRadius: BorderRadius.circular(12),
-                onSelected: (value) {
-                  NavigateHelper.goToSettingGroup(
-                    context,
-                    value.toString(),
-                    widget.groupId!,
-                    widget.groupAvatar ?? '',
-                  );
-                },
-                itemBuilder: (BuildContext bc) {
-                  return const [
-                    PopupMenuItem(
-                      value: 'group-settings',
-                      child: Text("Cài đặt"),
-                    ),
-                  ];
-                },
-                clipBehavior: Clip.antiAlias,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: responsivePadding * 2,
+              const SizedBox(height: 24),
+              Text(
+                'Chưa có bài viết nào',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[600],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Hãy tạo bài viết đầu tiên của nhóm!',
+                style: TextStyle(fontSize: 16, color: Colors.grey[500]),
+              ),
+              const SizedBox(height: 32),
+              ElevatedButton.icon(
+                onPressed: _createPost,
+                icon: const Icon(Icons.add),
+                label: const Text('Tạo bài viết đầu tiên'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.teal,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
                   ),
-                  child: const Icon(
-                    Icons.more_vert,
-                    color: Colors.black54,
-                    size: 24,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(25),
                   ),
                 ),
               ),
             ],
           ),
-          // Post composer at the top of the list
-          SliverToBoxAdapter(child: PostComposer()),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 5.0),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate((context, index) {
-                final filteredBlogs = getFilteredBlogs();
-                final blog = filteredBlogs[index];
+        ),
+      );
+    }
 
-                return BlogPostWidget(
-                  blog: blog,
-                  currentUserId: _currentUserId,
-                  onEditPressed: _handleEditBlog,
-                  onDeletePressed: _handleDeleteBlog,
-                );
-              }, childCount: getFilteredBlogs().length),
-            ),
-          ),
-          // Thay thế SizedBox bằng SliverToBoxAdapter
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
-        ],
+    return ListView.builder(
+      padding: EdgeInsets.symmetric(
+        horizontal: padding * 0.5,
+        vertical: padding,
       ),
+      itemCount: _blogs.length,
+      itemBuilder: (context, index) {
+        final blog = _blogs[index];
+        return BlogPostCard(
+          blog: blog,
+          onUpdated: _loadBlogs,
+          onDeleted: _loadBlogs,
+          currentUserId: userId,
+        );
+      },
     );
-
-    PerformanceMonitor.stop('FamilyBlog build');
-    return scaffoldWidget;
   }
 }

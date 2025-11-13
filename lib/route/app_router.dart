@@ -15,10 +15,12 @@ import 'package:myapp/features/personal/screen/notification_screen.dart';
 import 'package:myapp/features/personal/screen/pet_personal.dart';
 import 'package:myapp/features/personal/screen/pet_personal_form.dart';
 import 'package:myapp/features/personal/screen/product_order.dart';
-import 'package:myapp/features/personal/screen/services_order.dart';
+// import 'package:myapp/features/personal/screen/services_order.dart';
 import 'package:myapp/features/personal/screen/services_package.dart';
-import 'package:myapp/features/shop/screen/detail_product.dart';
+import 'package:myapp/features/shop/screen/product_detail_screen.dart';
 import 'package:myapp/features/family/screen/family_blog.dart';
+import 'package:myapp/features/family/screen/create_post_screen.dart';
+import 'package:myapp/features/family/screen/edit_composer.dart';
 import 'package:myapp/features/family/screen/group.dart';
 import 'package:myapp/features/family/screen/group_setting.dart';
 import 'package:myapp/features/family/screen/group_setting_members.dart';
@@ -26,9 +28,13 @@ import 'package:myapp/features/cart/screen/cart_screen.dart';
 import 'package:myapp/features/shop/screen/order_detail.dart';
 import 'package:myapp/features/shop/screen/order_success.dart';
 import 'package:myapp/features/shop/screen/service_order_screen.dart';
-import 'package:myapp/features/shop/screen/shop_service_screen.dart';
+// import 'package:myapp/features/shop/screen/shop_service_screen.dart';
+import 'package:myapp/features/order/screen/order_screen.dart';
+import 'package:myapp/features/order/model/order.dart';
 import 'package:myapp/features/shop/screen/shop_product_screen.dart';
 import 'package:myapp/features/shop/screen/shop_routing.dart';
+import 'package:myapp/features/shop/screen/shop_list_screen.dart';
+import 'package:myapp/features/shop/screen/shop_category_screen.dart';
 import 'package:myapp/features/home/screen/home.dart';
 import 'package:myapp/features/family/screen/group_create.dart';
 import 'package:myapp/features/chat/screen/chat_screen.dart';
@@ -47,6 +53,10 @@ import 'package:myapp/features/auth/service/auth_service.dart';
 import 'package:myapp/features/shop/widgets/shop_map.dart';
 import 'package:myapp/shared/widgets/common/main_layout.dart';
 import 'package:myapp/shared/model/pet.dart';
+import 'package:myapp/shared/model/blog.dart';
+import 'package:myapp/shared/model/group.dart';
+import 'package:myapp/features/order/screen/qr_payment_screen.dart'
+    as qr_payment;
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _homeNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'home');
@@ -144,7 +154,7 @@ class AppRouter {
                 pageBuilder: (context, state) {
                   return CustomTransitionPage(
                     key: state.pageKey,
-                    child: const ShopRoutingScreen(),
+                    child: const ShopListScreen(),
                     transitionDuration: const Duration(milliseconds: 300),
                     reverseTransitionDuration: const Duration(
                       milliseconds: 300,
@@ -173,24 +183,99 @@ class AppRouter {
                 },
                 routes: [
                   GoRoute(
+                    path: 'routing',
+                    name: 'shop-routing',
+                    pageBuilder: (context, state) {
+                      final params = state.extra as Map<String, dynamic>?;
+                      final shop = params?['shop'];
+                      return CustomTransitionPage(
+                        key: state.pageKey,
+                        child: ShopRoutingScreen(shop: shop),
+                        transitionDuration: const Duration(milliseconds: 300),
+                        reverseTransitionDuration: const Duration(
+                          milliseconds: 300,
+                        ),
+                        transitionsBuilder:
+                            (context, animation, secondaryAnimation, child) {
+                              const begin = Offset(1.0, 0.0);
+                              const end = Offset.zero;
+                              const curve = Curves.easeOutCubic;
+                              var tween = Tween(
+                                begin: begin,
+                                end: end,
+                              ).chain(CurveTween(curve: curve));
+                              return SlideTransition(
+                                position: animation.drive(tween),
+                                child: child,
+                              );
+                            },
+                      );
+                    },
+                  ),
+
+                  GoRoute(
+                    path: 'category',
+                    name: 'shop-category',
+                    pageBuilder: (context, state) {
+                      final params = state.extra as Map<String, dynamic>?;
+                      final shopId = params?['shopId'] as String? ?? '';
+                      final shopName = params?['shopName'] as String? ?? '';
+                      final categoryType =
+                          params?['categoryType'] as String? ?? 'product';
+                      return CustomTransitionPage(
+                        key: state.pageKey,
+                        child: ShopCategoryScreen(
+                          shopId: shopId,
+                          shopName: shopName,
+                          categoryType: categoryType,
+                        ),
+                        transitionDuration: const Duration(milliseconds: 300),
+                        reverseTransitionDuration: const Duration(
+                          milliseconds: 300,
+                        ),
+                        transitionsBuilder:
+                            (context, animation, secondaryAnimation, child) {
+                              const begin = Offset(1.0, 0.0);
+                              const end = Offset.zero;
+                              const curve = Curves.easeOutCubic;
+                              var tween = Tween(
+                                begin: begin,
+                                end: end,
+                              ).chain(CurveTween(curve: curve));
+                              return SlideTransition(
+                                position: animation.drive(tween),
+                                child: child,
+                              );
+                            },
+                      );
+                    },
+                  ),
+
+                  GoRoute(
                     path: 'map',
                     name: 'shop-map',
                     builder: (context, state) => const ShopMap(),
                   ),
 
                   GoRoute(
-                    path: 'product-detail',
-                    name: 'detail-product',
+                    path: 'product-detail-new/:productId',
+                    name: 'product-detail-new',
                     pageBuilder: (context, state) {
-                      final params = state.extra as Map<String, dynamic>?;
-                      final category = params?['category'];
-                      final productId = params?['productId'];
-                      logger.d('Product detail params: $params');
+                      final productId = state.pathParameters['productId']!;
+                      final params = state.extra as Map<String, dynamic>? ?? {};
+                      final productName = params['productName'] ?? 'Sản phẩm';
+                      final shopId = params['shopId'] ?? '';
+                      final shopName = params['shopName'] ?? '';
+                      logger.d(
+                        'New product detail params: productId=$productId, shopId=$shopId, shopName=$shopName',
+                      );
                       return CustomTransitionPage(
                         key: state.pageKey,
-                        child: DetailProductScreen(
+                        child: ProductDetailScreen(
                           productId: productId,
-                          category: category,
+                          productName: productName,
+                          shopId: shopId,
+                          shopName: shopName,
                         ),
                         transitionDuration: const Duration(milliseconds: 500),
                         reverseTransitionDuration: const Duration(
@@ -229,23 +314,40 @@ class AppRouter {
                     },
                   ),
 
-                  GoRoute(
-                    path: 'services',
-                    name: 'shop-services',
-                    builder: (context, state) {
-                      // final params = state.extra as Map<String, dynamic>?;
-                      // final shopId = params?['shopId'];
-                      return ShopServiceScreen();
-                    },
-                  ),
-
+                  // GoRoute(
+                  //   path: 'services',
+                  //   name: 'shop-services',
+                  //   builder: (context, state) {
+                  //     final params = state.extra as Map<String, dynamic>?;
+                  //     final shopId = params?['shopId'] as String?;
+                  //     final categoryFilter =
+                  //         params?['categoryFilter'] as String?;
+                  //     final title =
+                  //         params?['title'] as String? ?? 'Dịch vụ thú cưng';
+                  //     return ShopServiceScreen(
+                  //       shopId: shopId,
+                  //       categoryFilter: categoryFilter,
+                  //       title: title,
+                  //     );
+                  //   },
+                  // ),
                   GoRoute(
                     path: 'product-list',
                     name: 'shop-products',
                     builder: (context, state) {
                       final params = state.extra as Map<String, dynamic>?;
                       final searchValue = params?['searchValue'] as String?;
-                      return ShopProductScreen(searchValue: searchValue);
+                      final categoryFilter =
+                          params?['categoryFilter'] as String?;
+                      final shopId = params?['shopId'] as String?;
+                      final title =
+                          params?['title'] as String? ?? 'Sản phẩm thú cưng';
+                      return ShopProductScreen(
+                        searchValue: searchValue,
+                        categoryFilter: categoryFilter,
+                        shopId: shopId,
+                        title: title,
+                      );
                     },
                   ),
 
@@ -324,19 +426,130 @@ class AppRouter {
                   GoRoute(
                     path: 'blog/home',
                     name: 'family-blog',
-                    builder: (context, state) {
+                    pageBuilder: (context, state) {
                       logger.e(
                         'Building FamilyBlog with state: ${state.fullPath}',
                       );
-                      final params = state.extra as Map<String, String>?;
+                      final params = state.extra as Map<String, dynamic>?;
 
                       logger.e('Received params: $params');
 
-                      return FamilyBlog(
-                        groupId: params?['groupId'],
-                        groupName: params?['groupName'],
-                        groupAvatar: params?['groupAvatar'],
-                        groupSize: params?['groupSize'],
+                      return CustomTransitionPage(
+                        key: state.pageKey,
+                        child: FamilyBlog(
+                          groupId:
+                              int.tryParse(
+                                params?['groupId']?.toString() ?? '0',
+                              ) ??
+                              0,
+                          groupName:
+                              params?['groupName']?.toString() ??
+                              'Unknown Group',
+                          group: params?['group'] as Group?,
+                        ),
+                        transitionDuration: const Duration(milliseconds: 300),
+                        reverseTransitionDuration: const Duration(
+                          milliseconds: 300,
+                        ),
+                        transitionsBuilder:
+                            (context, animation, secondaryAnimation, child) {
+                              const begin = Offset(1.0, 0.0);
+                              const end = Offset.zero;
+                              const curve = Curves.easeOutCubic;
+                              var tween = Tween(
+                                begin: begin,
+                                end: end,
+                              ).chain(CurveTween(curve: curve));
+                              return SlideTransition(
+                                position: animation.drive(tween),
+                                child: child,
+                              );
+                            },
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'blog/create',
+                    name: 'family-blog-create',
+                    pageBuilder: (context, state) {
+                      final params = state.extra as Map<String, dynamic>?;
+                      final groupId = params?['groupId'] as int? ?? 0;
+                      final accountId = params?['accountId'] as String? ?? '';
+                      return CustomTransitionPage(
+                        key: state.pageKey,
+                        child: CreatePostScreen(
+                          groupId: groupId,
+                          accountId: accountId,
+                        ),
+                        transitionDuration: const Duration(milliseconds: 300),
+                        reverseTransitionDuration: const Duration(
+                          milliseconds: 300,
+                        ),
+                        transitionsBuilder:
+                            (context, animation, secondaryAnimation, child) {
+                              const begin = Offset(0.0, 1.0);
+                              const end = Offset.zero;
+                              const curve = Curves.easeInOutCubic;
+
+                              var tween = Tween(
+                                begin: begin,
+                                end: end,
+                              ).chain(CurveTween(curve: curve));
+
+                              return SlideTransition(
+                                position: animation.drive(tween),
+                                child: child,
+                              );
+                            },
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: 'blog/edit',
+                    name: 'family-blog-edit',
+                    pageBuilder: (context, state) {
+                      final params = state.extra as Map<String, dynamic>?;
+                      final blog = params?['blog'] as Blog?;
+
+                      if (blog == null) {
+                        return CustomTransitionPage(
+                          key: state.pageKey,
+                          child: const Scaffold(
+                            body: Center(child: Text('Blog not found')),
+                          ),
+                          transitionsBuilder:
+                              (context, animation, secondaryAnimation, child) {
+                                return FadeTransition(
+                                  opacity: animation,
+                                  child: child,
+                                );
+                              },
+                        );
+                      }
+
+                      return CustomTransitionPage(
+                        key: state.pageKey,
+                        child: EditComposer(blog: blog),
+                        transitionDuration: const Duration(milliseconds: 300),
+                        reverseTransitionDuration: const Duration(
+                          milliseconds: 300,
+                        ),
+                        transitionsBuilder:
+                            (context, animation, secondaryAnimation, child) {
+                              const begin = Offset(1.0, 0.0);
+                              const end = Offset.zero;
+                              const curve = Curves.easeInOutCubic;
+
+                              var tween = Tween(
+                                begin: begin,
+                                end: end,
+                              ).chain(CurveTween(curve: curve));
+
+                              return SlideTransition(
+                                position: animation.drive(tween),
+                                child: child,
+                              );
+                            },
                       );
                     },
                   ),
@@ -351,10 +564,12 @@ class AppRouter {
                     builder: (context, state) {
                       final params = state.extra as Map<String, String>?;
                       final groupId = params?['groupId'];
+                      final isAdmin = params?['isAdmin'] == 'true';
                       LoggerService.instance.d(
-                        'Navigating to GroupSetting with groupId: $groupId',
+                        'Navigating to GroupSetting with groupId: $groupId, isAdmin: $isAdmin',
                       );
-                      return GroupSetting(groupId: groupId);
+                      // Ensure isAdmin is never null - default to false if not provided
+                      return GroupSetting(groupId: groupId, isAdmin: isAdmin);
                     },
                     routes: [
                       GoRoute(
@@ -363,7 +578,11 @@ class AppRouter {
                         builder: (context, state) {
                           final params = state.extra as Map<String, String>?;
                           final groupId = params?['groupId'];
-                          return GroupSettingMembers(groupId: groupId);
+                          final isAdmin = params?['isAdmin'] == 'true';
+                          return GroupSettingMembers(
+                            groupId: groupId,
+                            isAdmin: isAdmin,
+                          );
                         },
                       ),
                     ],
@@ -388,23 +607,44 @@ class AppRouter {
                     name: 'personal-orders-products',
                     builder: (context, state) => const OrdersBodyWidget(),
                   ),
-                  GoRoute(
-                    path: 'services',
-                    name: 'personal-appointment-booking',
-                    builder: (context, state) {
-                      final params = state.extra as Map<String, dynamic>?;
-                      final userId = params?['userId'] as String?;
-                      return ServiceBookingBodyWidget(userId: userId);
-                    },
-                    routes: [
-                      GoRoute(
-                        path: 'detail',
-                        name: 'personal-appointment-detail',
-                        builder: (context, state) =>
-                            const AppointmentDetailsBodyWidget(),
-                      ),
-                    ],
-                  ),
+                  // GoRoute(
+                  //   path: 'services',
+                  //   name: 'personal-appointment-booking',
+                  //   pageBuilder: (context, state) {
+                  //     final params = state.extra as Map<String, dynamic>?;
+                  //     final userId = params?['userId'] as String?;
+                  //     return CustomTransitionPage(
+                  //       key: state.pageKey,
+                  //       child: ServiceBookingBodyWidget(userId: userId),
+                  //       transitionDuration: const Duration(milliseconds: 300),
+                  //       reverseTransitionDuration: const Duration(
+                  //         milliseconds: 300,
+                  //       ),
+                  //       transitionsBuilder:
+                  //           (context, animation, secondaryAnimation, child) {
+                  //             const begin = Offset(1.0, 0.0);
+                  //             const end = Offset.zero;
+                  //             const curve = Curves.easeOutCubic;
+                  //             var tween = Tween(
+                  //               begin: begin,
+                  //               end: end,
+                  //             ).chain(CurveTween(curve: curve));
+                  //             return SlideTransition(
+                  //               position: animation.drive(tween),
+                  //               child: child,
+                  //             );
+                  //           },
+                  //     );
+                  //   },
+                  //   routes: [
+                  //     GoRoute(
+                  //       path: 'detail',
+                  //       name: 'personal-appointment-detail',
+                  //       builder: (context, state) =>
+                  //           const AppointmentDetailsBodyWidget(),
+                  //     ),
+                  //   ],
+                  // ),
                   GoRoute(
                     path: 'accounts',
                     name: 'personal-account',
@@ -616,6 +856,46 @@ class AppRouter {
         },
       ),
 
+      // QR Payment Screen Route
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/qr-payment',
+        name: 'qr_payment',
+        pageBuilder: (context, state) {
+          final params = state.extra as Map<String, dynamic>;
+          final order = params['order'] as Order;
+          final amount = params['amount'] as double;
+          final paymentQr = params['paymentQr'] as PaymentQr;
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: qr_payment.QrPaymentScreen(
+              order: order,
+              amount: amount,
+              paymentQr: paymentQr,
+              orderResponse: null,
+            ),
+            transitionDuration: const Duration(milliseconds: 300),
+            reverseTransitionDuration: const Duration(milliseconds: 300),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  const begin = Offset(1.0, 0.0);
+                  const end = Offset.zero;
+                  const curve = Curves.easeOutCubic;
+
+                  var tween = Tween(
+                    begin: begin,
+                    end: end,
+                  ).chain(CurveTween(curve: curve));
+
+                  return SlideTransition(
+                    position: animation.drive(tween),
+                    child: child,
+                  );
+                },
+          );
+        },
+      ),
+
       // Cart Screen Route
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
@@ -734,6 +1014,50 @@ class AppRouter {
         builder: (context, state) {
           final initialMessage = state.uri.queryParameters['message'];
           return ChatScreen(initialMessage: initialMessage);
+        },
+      ),
+
+      // Order Screen Route
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/order-new',
+        name: 'order-screen-new',
+        pageBuilder: (context, state) {
+          final params = state.extra as Map<String, dynamic>? ?? {};
+          final shopId = params['shopId'] as String? ?? '';
+          final items = params['items'] as List? ?? [];
+          final totalAmount = params['totalAmount'] as double? ?? 0.0;
+
+          // Convert items to OrderItem list
+          final orderItems = items.cast<OrderItem>();
+
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: OrderScreen(
+              shopId: shopId,
+              items: orderItems,
+              totalAmount: totalAmount,
+            ),
+            transitionDuration: const Duration(milliseconds: 300),
+            reverseTransitionDuration: const Duration(milliseconds: 300),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  const begin = Offset(1.0, 0.0);
+                  const end = Offset.zero;
+                  const curve = Curves.easeOutCubic;
+
+                  var tween = Tween(
+                    begin: begin,
+                    end: end,
+                  ).chain(CurveTween(curve: curve));
+                  var offsetAnimation = animation.drive(tween);
+
+                  return SlideTransition(
+                    position: offsetAnimation,
+                    child: child,
+                  );
+                },
+          );
         },
       ),
     ],

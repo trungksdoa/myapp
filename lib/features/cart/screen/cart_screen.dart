@@ -4,6 +4,7 @@ import 'package:myapp/features/cart/widgets/cart_empty_widget.dart';
 import 'package:myapp/features/cart/widgets/cart_items_list_widget.dart';
 import 'package:myapp/features/shop/logic/shop_logic.dart';
 import 'package:myapp/route/navigate_helper.dart';
+import 'package:myapp/features/order/model/order.dart';
 import 'package:myapp/shared/widgets/common/app_spacing.dart';
 import 'package:provider/provider.dart';
 
@@ -23,9 +24,10 @@ class _CartScreenState extends State<CartScreen> {
   void initState() {
     super.initState();
     // Move clearCart to post-frame callback to avoid setState during build
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _cartService.clearCart();
-    });
+    // WidgetsBinding.instance.addPostFrameCallback((_) {
+    //   _cartService.clearCart();
+    // });
+
     _scrollController.addListener(() {
       final show = _scrollController.offset > 100;
       if (show != _showScrollButtons) {
@@ -50,6 +52,45 @@ class _CartScreenState extends State<CartScreen> {
     duration: const Duration(milliseconds: 500),
     curve: Curves.easeInOut,
   );
+
+  void _proceedToCheckout() {
+    final cartItems = _cartService.getCartItems();
+    if (cartItems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Giỏ hàng trống, không thể thanh toán'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    // Convert cart items to order items
+    final orderItems = cartItems.map((cartItem) {
+      return OrderItem(
+        productName: cartItem.productName,
+        productDetailId: cartItem.productId,
+        price: cartItem.variants.first.price,
+        quantity: cartItem.quantity,
+      );
+    }).toList();
+
+    // Get shopId from first item (assuming all items from same shop)
+    final shopId = cartItems.isNotEmpty
+        ? (cartItems.first.productMeta?['shopId'] ?? 'unknown_shop')
+        : 'unknown_shop';
+
+    final totalAmount = _cartService.getTotalAmount();
+
+    // Navigate to OrderScreen
+    NavigateHelper.goToOrderScreenNew(
+      context,
+      shopId: shopId.toString(),
+      items: orderItems,
+      totalAmount: totalAmount,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -161,8 +202,7 @@ class _CartScreenState extends State<CartScreen> {
                               width: double.infinity,
                               height: 56,
                               child: ElevatedButton(
-                                onPressed: () =>
-                                    NavigateHelper.goToOrderScreen(context),
+                                onPressed: () => _proceedToCheckout(),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.blue.shade600,
                                   elevation: 0,

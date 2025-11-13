@@ -1,7 +1,8 @@
 import 'package:myapp/core/network/dio_client.dart';
-import 'package:myapp/features/shop/service/interface/service_category.dart';
-import 'package:myapp/features/shop/service/interface/i_service_category_service.dart';
+import 'package:myapp/features/shop/interface/service_category.dart';
+import 'package:myapp/features/shop/interface/i_service_category_service.dart';
 import 'package:myapp/core/utils/logger_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final logger = LoggerService.instance;
 
@@ -18,7 +19,8 @@ class ServiceCategoryService implements IServiceCategoryService {
   bool _isInitialized = false;
 
   // Base URL cho service category API
-  static const String _baseUrl = "https://category.devnest.io.vn";
+  static String get _baseUrl =>
+      dotenv.env['CATEGORY_BASE_URL'] ?? "https://category.devnest.io.vn";
 
   // Prefix endpoint
   static const String _apiPrefix = '/api/servicecategory';
@@ -57,6 +59,7 @@ class ServiceCategoryService implements IServiceCategoryService {
     int pageSize = 10,
     String? sortColumn,
     String sortDirection = 'asc',
+    String? shopId,
   }) async {
     await _ensureInitialized();
 
@@ -69,6 +72,10 @@ class ServiceCategoryService implements IServiceCategoryService {
 
       if (sortColumn != null && sortColumn.isNotEmpty) {
         queryParams['sortColumn'] = sortColumn;
+      }
+
+      if (shopId != null && shopId.isNotEmpty) {
+        queryParams['shopId'] = shopId;
       }
 
       final response = await _dioService.get(

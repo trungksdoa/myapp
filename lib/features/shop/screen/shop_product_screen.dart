@@ -1,24 +1,28 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:myapp/core/colors.dart';
 import 'package:myapp/core/utils/device_size.dart';
 import 'package:myapp/features/cart/screen/cart_widget.dart';
 import 'package:myapp/features/shop/logic/shop_logic.dart';
 import 'package:myapp/features/shop/widgets/shop_product_grid_widget.dart';
 import 'package:myapp/features/shop/service/product_service.dart';
-import 'package:myapp/features/shop/service/product_category_service.dart';
-import 'package:myapp/features/shop/service/interface/product-interface.dart';
-import 'package:myapp/features/shop/service/interface/product_category-interface.dart';
-import 'package:myapp/shared/widgets/common/app_spacing.dart';
+import 'package:myapp/features/shop/interface/product-interface.dart';
 import 'package:myapp/core/utils/logger_service.dart';
 
 class ShopProductScreen extends StatefulWidget {
   final String? searchValue;
   final String title;
+  final String? categoryFilter; // Filter theo category ID
+  final String? shopId; // Filter theo shop ID
+  final String? shopName; // Tên shop
 
   const ShopProductScreen({
     super.key,
     this.title = 'Sản phẩm thú cưng',
     this.searchValue,
+    this.categoryFilter,
+    this.shopId,
+    this.shopName,
   });
 
   @override
@@ -30,14 +34,11 @@ class _ShopProductScreenState extends State<ShopProductScreen> {
   final TextEditingController _searchController = TextEditingController();
   final CartService _cartService = CartService();
   final ProductService _productService = ProductService();
-  final ProductCategoryService _categoryService = ProductCategoryService();
   final logger = LoggerService.instance;
 
   // State variables
   List<Product> _productList = [];
-  List<ProductCategory> _categoryList = [];
   final Map<String, GlobalKey> _productKeys = {};
-  String? _selectedCategoryId;
   String? _error;
 
   bool _isInitializing = true;
@@ -73,12 +74,7 @@ class _ShopProductScreenState extends State<ShopProductScreen> {
     });
 
     try {
-      await Future.wait([
-        _productService.initialize(),
-        _categoryService.initialize(),
-      ]);
-
-      await _loadCategories();
+      await _productService.initialize();
 
       if (widget.searchValue?.isNotEmpty ?? false) {
         _searchController.text = widget.searchValue!;
@@ -94,19 +90,6 @@ class _ShopProductScreenState extends State<ShopProductScreen> {
       if (mounted) {
         setState(() => _isInitializing = false);
       }
-    }
-  }
-
-  Future<void> _loadCategories() async {
-    try {
-      final response = await _categoryService.getAllProductCategories(
-        pageSize: 50,
-      );
-      if (mounted) {
-        setState(() => _categoryList = response.items);
-      }
-    } catch (e) {
-      logger.d('[ShopProductScreen] Load categories failed: $e');
     }
   }
 
@@ -126,7 +109,7 @@ class _ShopProductScreenState extends State<ShopProductScreen> {
         searchTerm: _searchController.text.isNotEmpty
             ? _searchController.text
             : null,
-        productCategoryId: _selectedCategoryId,
+        productCategoryId: widget.categoryFilter, // Sử dụng filter từ widget
         status: true,
       );
 
@@ -179,27 +162,6 @@ class _ShopProductScreenState extends State<ShopProductScreen> {
 
   void _onCartUpdated() {
     if (mounted) setState(() {});
-  }
-
-  void _onCategorySelected(String? categoryId) {
-    _debounceTimer?.cancel();
-
-    setState(() {
-      if (categoryId == null) {
-        _selectedCategoryId = null;
-        _searchController.clear();
-      } else {
-        _selectedCategoryId = categoryId;
-      }
-    });
-
-    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
-      setState(() {
-        _currentPage = 1;
-        _hasMoreData = true;
-      });
-      _loadProducts(isRefresh: true);
-    });
   }
 
   void _showSearchDialog() {
@@ -255,9 +217,6 @@ class _ShopProductScreenState extends State<ShopProductScreen> {
         child: Column(
           children: [
             if (_error != null) _buildErrorBanner(),
-            _buildCategoryFilter(paddingResponsive),
-            const Divider(height: 1),
-            AppSpacing.vertical(4),
             Expanded(child: _buildProductContent(paddingResponsive)),
           ],
         ),
@@ -267,16 +226,19 @@ class _ShopProductScreenState extends State<ShopProductScreen> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      title: Text(widget.title),
-      backgroundColor: Colors.white,
-      foregroundColor: Colors.black87,
+      title: Text(widget.title, style: const TextStyle(color: Colors.white)),
+      backgroundColor: AppColors.primary,
+      foregroundColor: Colors.white,
       elevation: 0.5,
       actions: [
         IconButton(
-          icon: const Icon(Icons.search),
+          icon: const Icon(Icons.search, color: Colors.white),
           onPressed: _showSearchDialog,
         ),
-        IconButton(icon: const Icon(Icons.shopping_cart), onPressed: _openCart),
+        IconButton(
+          icon: const Icon(Icons.shopping_cart, color: Colors.white),
+          onPressed: _openCart,
+        ),
       ],
     );
   }
@@ -309,45 +271,6 @@ class _ShopProductScreenState extends State<ShopProductScreen> {
             child: Text('Thử lại', style: TextStyle(color: Colors.red[600])),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildCategoryFilter(double paddingResponsive) {
-    final allCategories = [
-      {'id': null, 'name': 'Tất cả'},
-      ..._categoryList.map((cat) => {'id': cat.id, 'name': cat.name}),
-    ];
-
-    return Container(
-      height: 60,
-      padding: EdgeInsets.symmetric(horizontal: paddingResponsive),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: allCategories.length,
-        itemBuilder: (context, index) {
-          final category = allCategories[index];
-          final isSelected = _selectedCategoryId == category['id'];
-
-          return Padding(
-            padding: const EdgeInsets.only(right: 8, top: 8, bottom: 8),
-            child: FilterChip(
-              label: Text(category['name'] as String),
-              selected: isSelected,
-              onSelected: (selected) {
-                if (selected) {
-                  _onCategorySelected(category['id'] as String?);
-                }
-              },
-              backgroundColor: Colors.grey[200],
-              selectedColor: Colors.blue[100],
-              checkmarkColor: Colors.blue[600],
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -395,6 +318,8 @@ class _ShopProductScreenState extends State<ShopProductScreen> {
       openCart: _openCart,
       onLoadMore: _hasMoreData ? _loadProducts : null,
       isLoading: _isLoadingMore,
+      shopId: widget.shopId,
+      shopName: widget.shopName,
     );
   }
 }

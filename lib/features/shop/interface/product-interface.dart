@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:myapp/features/shop/service/interface/product_category-interface.dart';
+import 'package:myapp/features/shop/interface/product_category-interface.dart';
 
 class Product {
   final String id;
@@ -7,7 +7,7 @@ class Product {
   final String productName;
   final String description;
   final bool status;
-  final List<String> imgUrls;
+  final String imgUrls;
   final DateTime createdAt;
   final DateTime? updatedAt;
   final String? createdBy;
@@ -30,20 +30,35 @@ class Product {
 
   factory Product.fromJson(Map<String, dynamic> json) {
     List<String> parseImgUrls(dynamic imgUrls) {
-      if (imgUrls == null) return [];
+      if (imgUrls == null || imgUrls == '') return [];
+
       if (imgUrls is String) {
-        try {
-          // Try to parse as JSON array string
-          final decoded = jsonDecode(imgUrls) as List;
-          return decoded.map((e) => e.toString()).toList();
-        } catch (e) {
-          // If parsing fails, treat as single URL
-          return [imgUrls];
+        // Check if it's a JSON array string like "[]"
+        if (imgUrls.startsWith('[')) {
+          try {
+            final decoded = jsonDecode(imgUrls) as List;
+            return decoded
+                .where((e) => e.toString().isNotEmpty)
+                .map((e) => e.toString())
+                .toList();
+          } catch (e) {
+            return [];
+          }
         }
+        // Single URL string - return if not empty
+        if (imgUrls.trim().isNotEmpty) {
+          return [imgUrls.trim()];
+        }
+        return [];
       }
+
       if (imgUrls is List) {
-        return imgUrls.map((e) => e.toString()).toList();
+        return imgUrls
+            .where((e) => e.toString().isNotEmpty)
+            .map((e) => e.toString())
+            .toList();
       }
+
       return [];
     }
 
@@ -53,7 +68,7 @@ class Product {
       productName: json['productName'] as String,
       description: json['description'] as String,
       status: json['status'] as bool? ?? true,
-      imgUrls: parseImgUrls(json['imgUrls']),
+      imgUrls: json['imgUrls'] as String? ?? '',
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: json['updatedAt'] != null
           ? DateTime.parse(json['updatedAt'] as String)
@@ -77,7 +92,7 @@ class Product {
       'productName': productName,
       'description': description,
       'status': status,
-      'imgUrls': json.encode(imgUrls),
+      'imgUrls': imgUrls,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
       'createdBy': createdBy,
@@ -86,9 +101,32 @@ class Product {
   }
 
   // Helper getters
-  String get firstImageUrl => imgUrls.isNotEmpty ? imgUrls.first : '';
+  List<String> get imgUrlsList {
+    if (imgUrls.isEmpty) return [];
 
-  bool get hasImages => imgUrls.isNotEmpty;
+    // Check if it's a JSON array string like "[]"
+    if (imgUrls.startsWith('[')) {
+      try {
+        final decoded = jsonDecode(imgUrls) as List;
+        return decoded
+            .where((e) => e.toString().isNotEmpty)
+            .map((e) => e.toString())
+            .toList();
+      } catch (e) {
+        return [];
+      }
+    }
+
+    // Single URL string - return if not empty
+    if (imgUrls.trim().isNotEmpty) {
+      return [imgUrls.trim()];
+    }
+    return [];
+  }
+
+  String get firstImageUrl => imgUrlsList.isNotEmpty ? imgUrlsList.first : '';
+
+  bool get hasImages => imgUrlsList.isNotEmpty;
 
   bool get isActive => status;
 
@@ -98,7 +136,7 @@ class Product {
     String? productName,
     String? description,
     bool? status,
-    List<String>? imgUrls,
+    String? imgUrls,
     DateTime? createdAt,
     DateTime? updatedAt,
     String? createdBy,

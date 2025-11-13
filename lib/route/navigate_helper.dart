@@ -2,8 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:myapp/core/utils/logger_service.dart';
+import 'package:myapp/features/shop/model/product_detail.dart';
 import 'package:myapp/shared/model/product.dart';
 import 'package:myapp/features/auth/service/auth_service.dart';
+import 'package:myapp/features/order/model/order.dart';
 
 class NavigateHelper {
   // =====================================
@@ -57,6 +59,23 @@ class NavigateHelper {
     context.pushNamed('family-blog', extra: params);
   }
 
+  /// Navigate to family blog with Group object
+  static void goToFamilyBlogWithGroup(
+    BuildContext context,
+    dynamic group, // Group object
+  ) {
+    final params = <String, dynamic>{};
+    params['group'] = group; // Pass the entire Group object
+    params['groupId'] = group.id.toString();
+    params['groupName'] = group.name;
+    params['groupSize'] = group.memberCount.toString();
+    params['groupAvatar'] =
+        group.imgUrl ?? 'assets/images/default_group_avatar.png';
+
+    LoggerService.instance.d('Sending group object: $group');
+    context.pushNamed('family-blog', extra: params);
+  }
+
   /// Navigate to group settings screen
   static void goToSettingGroup(
     BuildContext context,
@@ -71,10 +90,43 @@ class NavigateHelper {
   }
 
   /// Navigate to group members management screen
-  static void goToSettingGroupMembers(BuildContext context, String groupId) {
+  static void goToSettingGroupMembers(
+    BuildContext context,
+    String groupId,
+    bool isAdmin,
+  ) {
     final params = <String, String>{};
     if (groupId.isNotEmpty) params['groupId'] = groupId;
+    if (isAdmin) {
+      params['isAdmin'] = 'true';
+    } else {
+      params['isAdmin'] = 'false';
+    }
     context.pushNamed('group-setting-members', extra: params);
+  }
+
+  // =====================================
+  // 📝 BLOG & POST NAVIGATION
+  // =====================================
+
+  /// Navigate to create new blog post screen
+  static Future<dynamic> goToCreatePost(
+    BuildContext context, {
+    required int groupId,
+  }) {
+    final params = <String, dynamic>{};
+    params['groupId'] = groupId;
+    return context.pushNamed('family-blog-create', extra: params);
+  }
+
+  /// Navigate to edit blog post screen
+  static Future<dynamic> goToEditPost(
+    BuildContext context, {
+    required dynamic blog,
+  }) {
+    final params = <String, dynamic>{};
+    params['blog'] = blog;
+    return context.pushNamed('family-blog-edit', extra: params);
   }
 
   // =====================================
@@ -282,11 +334,11 @@ class NavigateHelper {
 
   /// Navigate to add new pet screen. If `pet` is passed, it will be
   /// forwarded as `extra` so the same form can be used for editing.
-  static void goToAddPet(BuildContext context, {Object? pet}) {
+  static Future<dynamic> goToAddPet(BuildContext context, {Object? pet}) async {
     if (pet != null) {
-      context.pushNamed('personal-pets-add', extra: pet);
+      return await context.pushNamed('personal-pets-add', extra: pet);
     } else {
-      context.pushNamed('personal-pets-add');
+      return await context.pushNamed('personal-pets-add');
     }
   }
 
@@ -369,18 +421,27 @@ class NavigateHelper {
   }
 
   /// Navigate to product detail screen
-  static void goToDetailProduct(
+
+  /// Navigate to new product detail screen with variants
+  static void goToProductDetailNew(
     BuildContext context,
     String productId, {
-    String? category,
+    String? productName,
+    String? shopId,
+    String? shopName,
   }) {
-    final params = <String, String>{};
-    if (category == null) return;
     if (productId.isEmpty) return;
 
-    params['category'] = category.toString();
-    params['productId'] = productId;
-    context.pushNamed('detail-product', extra: params);
+    final params = <String, String>{};
+    if (productName != null) params['productName'] = productName;
+    if (shopId != null) params['shopId'] = shopId;
+    if (shopName != null) params['shopName'] = shopName;
+
+    context.pushNamed(
+      'product-detail-new',
+      pathParameters: {'productId': productId},
+      extra: params,
+    );
   }
 
   /// Navigate to shop detail screen
@@ -390,11 +451,22 @@ class NavigateHelper {
     context.pushNamed('shop-services', extra: params);
   }
 
+  static void goToGroupSettingMembers(
+    BuildContext context,
+    String groupId,
+    bool isAdmin,
+  ) {
+    final params = <String, String>{};
+    if (groupId.isNotEmpty) params['groupId'] = groupId;
+    params['isAdmin'] = isAdmin.toString();
+    context.pushNamed('group-settings', extra: params);
+  }
+
   /// Navigate to order screen with product details
   static void goToOrderScreen(
     BuildContext context, {
     bool directBuy = false,
-    Product? product,
+    ProductDetail? product,
     String? dateTime,
     String? note,
   }) {
@@ -404,6 +476,21 @@ class NavigateHelper {
     params['dateTime'] = dateTime;
     if (note != null) params['note'] = note;
     context.pushNamed('order_screen', extra: params);
+  }
+
+  /// Navigate to new order screen from cart
+  static void goToOrderScreenNew(
+    BuildContext context, {
+    required String shopId,
+    required List items,
+    required double totalAmount,
+  }) {
+    final params = <String, dynamic>{
+      'shopId': shopId,
+      'items': items,
+      'totalAmount': totalAmount,
+    };
+    context.pushNamed('order-screen-new', extra: params);
   }
 
   /// Navigate to shopping cart screen
@@ -720,5 +807,18 @@ class NavigateHelper {
   /// Legacy method - use goToPersonalServiceOrders instead
   static void goToPersonalServiceBooking(BuildContext context) {
     context.pushNamed('personal-orders-services');
+  }
+
+  /// Navigate to QR payment screen
+  static void goToQrPayment(
+    BuildContext context, {
+    required Order order,
+    required PaymentQr paymentQr,
+    required double amount,
+  }) {
+    context.pushNamed(
+      'qr_payment',
+      extra: {'order': order, 'paymentQr': paymentQr, 'amount': amount},
+    );
   }
 }

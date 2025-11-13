@@ -1,4 +1,4 @@
-import 'package:myapp/features/shop/service/interface/shop-interface.dart';
+import 'package:myapp/features/shop/interface/shop-interface.dart';
 
 /// Interface định nghĩa các phương thức cho Shop Service.
 abstract class IShopService {

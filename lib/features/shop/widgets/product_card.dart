@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:myapp/shared/widgets/common/image_cache.dart';
 
 class ProductCard extends StatefulWidget {
   final String? id;
@@ -277,15 +276,19 @@ class _ProductCardState extends State<ProductCard>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (widget.imageUrl != null && widget.imageUrl!.isNotEmpty)
-              ImageCacheWidget(
-                imageUrl: widget.imageUrl!,
-                fit: BoxFit.cover,
-                width: double.infinity,
-                height: double.infinity,
-              )
-            else
-              _buildDefaultImage(),
+            // Load image from URL or use default icon
+            widget.imageUrl != null && widget.imageUrl!.isNotEmpty
+                ? Image.network(
+                    widget.imageUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        _buildDefaultImage(),
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return _buildDefaultImage(); // Show default while loading
+                    },
+                  )
+                : _buildDefaultImage(),
 
             if (widget.showFavoriteIcon == true)
               // Favorite button

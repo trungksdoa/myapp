@@ -1,4 +1,4 @@
-import 'package:myapp/features/shop/service/interface/service-interface.dart';
+import 'package:myapp/features/shop/interface/service-interface.dart';
 
 /// Interface định nghĩa các phương thức cho Service Service (chỉ GET).
 abstract class IServiceService {

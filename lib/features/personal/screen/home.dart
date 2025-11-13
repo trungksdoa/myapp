@@ -54,7 +54,7 @@ class _PersonalHomeWidgetState extends State<PersonalHomeWidget> {
               ),
               const SizedBox(width: 12),
               Text(
-                user?.fullName ?? 'Unknown',
+                user?.fullName ?? 'Anonymous User',
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -77,27 +77,12 @@ class _PersonalHomeWidgetState extends State<PersonalHomeWidget> {
                   onTap: () => _navigateToOrders(context, currentUserId!),
                 ),
                 _buildMenuItem(
-                  icon: Icons.calendar_today,
-                  title: 'Cuộc hẹn',
-                  onTap: () => _navigateToAppointments(context, currentUserId!),
-                ),
-                _buildMenuItem(
-                  icon: Icons.article,
-                  title: 'Bài viết',
-                  onTap: () => _navigateToPosts(context),
-                ),
-                _buildMenuItem(
                   icon: Icons.person,
                   title: 'Tài khoản',
                   onTap: () => _navigateToAccount(context),
                 ),
                 _buildMenuItem(
                   icon: Icons.pets,
-                  title: 'Gói dịch vụ',
-                  onTap: () => _navigateToServices(context),
-                ),
-                _buildMenuItem(
-                  icon: Icons.favorite,
                   title: 'Thú cưng',
                   onTap: () => _navigateToPets(context),
                 ),
@@ -105,11 +90,6 @@ class _PersonalHomeWidgetState extends State<PersonalHomeWidget> {
                   icon: Icons.notifications,
                   title: 'Thông báo',
                   onTap: () => _navigateToNotifications(context),
-                ),
-                _buildMenuItem(
-                  icon: Icons.assessment,
-                  title: 'Báo cáo',
-                  onTap: () => _navigateToReports(context),
                 ),
               ],
             ),
@@ -158,10 +138,6 @@ class _PersonalHomeWidgetState extends State<PersonalHomeWidget> {
 
   void _navigateToOrders(BuildContext context, String userId) {
     NavigateHelper.goToPersonalOrders(context, userId);
-  }
-
-  void _navigateToAppointments(BuildContext context, String userId) {
-    NavigateHelper.goToAppointmentBooking(context, userId);
   }
 
   void _navigateToPosts(BuildContext context) {

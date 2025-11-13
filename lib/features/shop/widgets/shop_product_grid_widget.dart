@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:myapp/core/currency_format.dart';
 import 'package:myapp/route/navigate_helper.dart';
-import 'package:myapp/features/shop/service/interface/product-interface.dart';
-import 'package:myapp/shared/widgets/cards/product_card.dart';
+import 'package:myapp/features/shop/interface/product-interface.dart';
+import 'package:myapp/features/shop/widgets/product_card.dart';
 
 class ShopProductGridWidget extends StatefulWidget {
   final List<Product> productList;
@@ -17,6 +16,8 @@ class ShopProductGridWidget extends StatefulWidget {
   final double crossAxisSpacing;
   final double mainAxisSpacing;
   final bool isScrollable;
+  final String? shopId;
+  final String? shopName;
 
   const ShopProductGridWidget({
     super.key,
@@ -32,6 +33,8 @@ class ShopProductGridWidget extends StatefulWidget {
     this.crossAxisSpacing = 10,
     this.mainAxisSpacing = 16,
     this.isScrollable = false,
+    this.shopId,
+    this.shopName,
   });
 
   @override
@@ -216,12 +219,15 @@ class _ShopProductGridWidgetState extends State<ShopProductGridWidget> {
 
             final product = _displayedProducts[index];
 
+            // Check if image URL is valid (from Cloudinary)
+            final isValidImageUrl = product.firstImageUrl.isNotEmpty;
+            // product.firstImageUrl.contains('res.cloudinary');
+            final imageUrl = isValidImageUrl ? product.firstImageUrl : null;
+
             return ProductCard(
               key: widget.productKeys[product.id],
               id: product.id,
-              imageUrl: product.firstImageUrl.isNotEmpty
-                  ? product.firstImageUrl
-                  : null, // Pass null to use custom default image
+              imageUrl: imageUrl,
               categoryName: product.categories.isNotEmpty
                   ? product.categories.first.name
                   : 'Sản phẩm',
@@ -239,12 +245,12 @@ class _ShopProductGridWidgetState extends State<ShopProductGridWidget> {
               isFavorite: false, // TODO: Implement favorite logic
               badge: _getProductBadge(product),
               onTap: () {
-                NavigateHelper.goToDetailProduct(
+                NavigateHelper.goToProductDetailNew(
                   context,
                   product.id,
-                  category: product.categories.isNotEmpty
-                      ? product.categories.first.id
-                      : null,
+                  productName: product.productName,
+                  shopId: widget.shopId ?? '', // Use shopId from widget
+                  shopName: widget.shopName ?? '', // Use shopName from widget
                 );
               },
               onFavoritePressed: () {

@@ -1,507 +1,517 @@
-import 'dart:io';
+// lib/features/family/screen/edit_composer.dart
+
+// import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+// import 'package:image_picker/image_picker.dart';
+import 'package:myapp/features/family/service/blog_service.dart';
+import 'package:myapp/features/family/interface/blog_interface.dart';
 import 'package:myapp/shared/model/blog.dart';
-import 'package:myapp/shared/model/pet.dart';
 
 class EditComposer extends StatefulWidget {
-  final Blog blogToEdit; // Bài viết cần chỉnh sửa
+  final Blog blog;
 
-  const EditComposer({super.key, required this.blogToEdit});
+  const EditComposer({super.key, required this.blog});
 
   @override
   State<EditComposer> createState() => _EditComposerState();
 }
 
-class _EditComposerState extends State<EditComposer> {
-  final List<File> _selectedImages = [];
-  final ImagePicker _picker = ImagePicker();
-  int? selectedPetId;
-  final TextEditingController _contentController = TextEditingController();
-  bool _isPetSelectorVisible = false;
-  List<String> _existingImages = []; // Hình ảnh hiện có từ blog
-  final List<int> _deletedFileIds = []; // FileId đã xóa
-  Map<String, int> _imageFileIdMap = {}; // Mapping url -> fileId
+class _EditComposerState extends State<EditComposer>
+    with SingleTickerProviderStateMixin {
+  final TextEditingController contentController = TextEditingController();
+  // final ImagePicker picker = ImagePicker();
+  final BlogService _blogService = BlogService();
 
-  // Mock pets data
-  final List<Pet> realPets = [
-    Pet(
-      petId: 1,
-      accountId: 'user1',
-      petName: 'Kiki',
-      dateOfBirth: DateTime(2020, 5, 15),
-      petImage: 'assets/images/Home5.png',
-      petType: 'Cat',
-      size: 'Small',
-      gender: 'Female',
-    ),
-    Pet(
-      petId: 2,
-      accountId: 'user1',
-      petName: 'Lulu',
-      dateOfBirth: DateTime(2019, 8, 20),
-      petImage: 'assets/images/Home2.png',
-      petType: 'Dog',
-      size: 'Medium',
-      gender: 'Female',
-    ),
-    Pet(
-      petId: 3,
-      accountId: 'user1',
-      petName: 'Milo',
-      dateOfBirth: DateTime(2018, 3, 12),
-      petImage: 'assets/images/Home3.png',
-      petType: 'Dog',
-      size: 'Medium',
-      gender: 'Female',
-    ),
-  ];
+  // Existing images from blog (parsed from imgUrls)
+  // List<String> existingImageUrls = [];
+  // Since imgUrls is string, can't delete specific existing images
+  // List<int> deletedFileIds = [];
+
+  // New images to upload
+  // List<File> newImages = [];
+
+  bool _isUpdating = false;
+  final bool _hasChanges = false;
+
+  late AnimationController _animationController;
+  late Animation<double> _fadeAnimation;
 
   @override
   void initState() {
     super.initState();
-    // Load dữ liệu bài viết hiện tại
-    _loadBlogData();
-  }
+    // contentController.text = widget.blog.description;
+    // existingImages =
+    //     widget.blog.files?.where((file) => file.fileUrl != null).toList() ?? [];
 
-  void _loadBlogData() {
-    _contentController.text = widget.blogToEdit.descriptionNullable ?? '';
-    selectedPetId = widget.blogToEdit.petsNullable?.petId;
-
-    if (widget.blogToEdit.imgUrlsNullable != null) {
-      if (widget.blogToEdit.imgUrlsNullable is List<ImgUrl>) {
-        final imageList = widget.blogToEdit.imgUrlsNullable as List<ImgUrl>;
-        _existingImages = imageList.map((img) => img.url).toList();
-        _imageFileIdMap = {for (var img in imageList) img.url: img.fileId};
-      } else if (widget.blogToEdit.imgUrlsNullable is List) {
-        final imageList = widget.blogToEdit.imgUrlsNullable as List;
-        _existingImages = [];
-        _imageFileIdMap = {};
-        for (var item in imageList) {
-          if (item is Map<String, dynamic>) {
-            final url = item['url'] as String;
-            final fileId = item['fileId'] as int;
-            _existingImages.add(url);
-            _imageFileIdMap[url] = fileId;
-          }
-        }
-      } else if (widget.blogToEdit.imgUrlsNullable is String) {
-        final imgUrls = widget.blogToEdit.imgUrlsNullable as String;
-        if (imgUrls.isNotEmpty) {
-          _existingImages = imgUrls
-              .split(',')
-              .where((url) => url.isNotEmpty)
-              .toList();
-        }
-      }
-    }
-  }
-
-  // Getter để truy cập danh sách fileId đã xóa
-  List<int> get deletedFileIds => _deletedFileIds;
-
-  // Getter để lấy petName từ petId
-  String get selectedPetName {
-    if (selectedPetId == null) return '';
-    final pet = realPets.firstWhere(
-      (pet) => pet.petId == selectedPetId,
-      orElse: () => Pet(
-        petId: 0,
-        accountId: '',
-        petName: '',
-        dateOfBirth: DateTime.now(),
-        petImage: '',
-        petType: '',
-        size: '',
-        gender: '',
-      ),
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
     );
-    return pet.petName;
-  }
-
-  Future<void> _pickImages() async {
-    try {
-      final List<XFile> images = await _picker.pickMultiImage(
-        maxWidth: 500,
-        maxHeight: 500,
-        imageQuality: 80,
-      );
-
-      if (images.isNotEmpty) {
-        setState(() {
-          // Add new images to existing list
-          _selectedImages.addAll(images.map((xFile) => File(xFile.path)));
-        });
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Lỗi khi chọn ảnh: $e')));
-    }
-  }
-
-  void _removeImage(int index) {
-    setState(() {
-      _selectedImages.removeAt(index);
-    });
-  }
-
-  void _removeExistingImage(int index) {
-    setState(() {
-      final removedImageUrl = _existingImages[index];
-      _existingImages.removeAt(index);
-
-      // Lưu fileId của ảnh đã xóa
-      final fileId = _imageFileIdMap[removedImageUrl];
-      if (fileId != null) {
-        _deletedFileIds.add(fileId);
-      }
-    });
-  }
-
-  void _selectPet(Pet pet) {
-    setState(() {
-      selectedPetId = pet.petId;
-      _isPetSelectorVisible = false;
-    });
-  }
-
-  Widget _buildSelectedImagesPreview() {
-    if (_selectedImages.isEmpty) return const SizedBox.shrink();
-
-    return Container(
-      height: 60,
-      margin: const EdgeInsets.only(top: 8),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: _selectedImages.length,
-        itemBuilder: (context, index) => Stack(
-          children: [
-            Container(
-              width: 60,
-              height: 60,
-              margin: const EdgeInsets.only(right: 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.teal.shade200),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: Image.file(_selectedImages[index], fit: BoxFit.cover),
-              ),
-            ),
-            Positioned(
-              top: 2,
-              right: 8,
-              child: GestureDetector(
-                onTap: () => _removeImage(index),
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.close, size: 12, color: Colors.white),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
+    _animationController.forward();
+
+    // Listen to content changes
+    contentController.addListener(_onContentChanged);
   }
 
-  Widget _buildExistingImagesPreview() {
-    if (_existingImages.isEmpty) return const SizedBox.shrink();
+  void _onContentChanged() {
+    // final hasContentChanged = contentController.text != widget.blog.description;
+    // final hasImageChanges = newImages.isNotEmpty || deletedFileIds.isNotEmpty;
 
-    return Container(
-      height: 60,
-      margin: const EdgeInsets.only(top: 8),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: _existingImages.length,
-        itemBuilder: (context, index) => Stack(
-          children: [
-            Container(
-              width: 60,
-              height: 60,
-              margin: const EdgeInsets.only(right: 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.teal.shade200),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: Image.asset(_existingImages[index], fit: BoxFit.cover),
-              ),
-            ),
-            Positioned(
-              top: 2,
-              right: 8,
-              child: GestureDetector(
-                onTap: () => _removeExistingImage(index),
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.close, size: 12, color: Colors.white),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPetSelector() {
-    if (!_isPetSelectorVisible) return const SizedBox.shrink();
-
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.teal.shade50,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.teal.shade200),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Chọn pet',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.teal.shade700,
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close, size: 18),
-                onPressed: () => setState(() => _isPetSelectorVisible = false),
-              ),
-            ],
-          ),
-          SizedBox(
-            height: 80,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: realPets.length,
-              itemBuilder: (context, index) {
-                final pet = realPets[index];
-                final isSelected = selectedPetId == pet.petId;
-                return GestureDetector(
-                  onTap: () => _selectPet(pet),
-                  child: Container(
-                    width: 70,
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isSelected ? Colors.teal : Colors.grey.shade300,
-                        width: isSelected ? 2 : 1,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundImage: AssetImage(pet.petImage),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          pet.petName,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                            color: isSelected
-                                ? Colors.teal
-                                : Colors.grey.shade700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _updateBlog() {
-    if (_contentController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Vui lòng nhập nội dung'),
-          backgroundColor: Colors.orange,
-        ),
-      );
-      return;
-    }
-
-    String message =
-        'Đã cập nhật với pet: ${selectedPetName.isEmpty ? 'Không chọn' : selectedPetName}';
-    if (_deletedFileIds.isNotEmpty) {
-      message += '\nĐã xóa ${_deletedFileIds.length} ảnh';
-    }
-    if (_selectedImages.isNotEmpty) {
-      message += '\nĐã thêm ${_selectedImages.length} ảnh mới';
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.green,
-        duration: const Duration(seconds: 3),
-      ),
-    );
-    Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final responsivePadding = MediaQuery.of(context).size.width * 0.04;
-    final fontSize = MediaQuery.of(context).size.width * 0.04;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 5.0, vertical: 8.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.teal.withValues(alpha: 0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.all(responsivePadding * 0.8),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    const CircleAvatar(
-                      radius: 18,
-                      backgroundImage: AssetImage(
-                        'assets/images/user_avatar.jpg',
-                      ),
-                    ),
-                    SizedBox(width: responsivePadding * 0.8),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.grey.shade300),
-                        ),
-                        child: TextField(
-                          controller: _contentController,
-                          maxLines: null,
-                          minLines: 1,
-                          keyboardType: TextInputType.multiline,
-                          textInputAction: TextInputAction.newline,
-                          style: TextStyle(
-                            fontSize: fontSize * 0.8,
-                            height: 1.2,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Hôm nay thú cưng bạn thế nào...?',
-                            hintStyle: TextStyle(
-                              color: Colors.grey[400],
-                              fontSize: fontSize * 0.7,
-                            ),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            filled: false,
-                            contentPadding: EdgeInsets.zero,
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                _buildExistingImagesPreview(),
-                _buildSelectedImagesPreview(),
-                _buildPetSelector(),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: Colors.grey.shade200),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: _pickImages,
-                  icon: Icon(
-                    Icons.photo_library,
-                    color: Colors.teal.shade600,
-                    size: 20,
-                  ),
-                  tooltip: 'Thêm ảnh',
-                ),
-                IconButton(
-                  onPressed: () => setState(
-                    () => _isPetSelectorVisible = !_isPetSelectorVisible,
-                  ),
-                  icon: Icon(
-                    Icons.pets,
-                    color: selectedPetId != null
-                        ? Colors.teal
-                        : Colors.grey.shade600,
-                    size: 20,
-                  ),
-                  tooltip: selectedPetId != null ? selectedPetName : 'Chọn pet',
-                ),
-                const Spacer(),
-                ElevatedButton.icon(
-                  onPressed: _updateBlog,
-                  icon: const Icon(Icons.update, size: 16),
-                  label: const Text('Cập nhật'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange.shade600,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    // setState(() {
+    //   _hasChanges = hasContentChanged || hasImageChanges;
+    // });
   }
 
   @override
   void dispose() {
-    _contentController.dispose();
+    contentController.removeListener(_onContentChanged);
+    contentController.dispose();
+    _animationController.dispose();
     super.dispose();
   }
+
+  // Future<void> pickNewImages() async {
+  //   try {
+  //     final List<XFile> images = await picker.pickMultiImage(
+  //       maxWidth: 800,
+  //       maxHeight: 800,
+  //       imageQuality: 85,
+  //     );
+
+  //     if (images.isNotEmpty) {
+  //       setState(() {
+  //         newImages.addAll(images.map((xFile) => File(xFile.path)));
+  //       });
+  //     }
+  //   } catch (e) {
+  //     _showSnackBar('Lỗi khi chọn ảnh: $e', isError: true);
+  //   }
+  // }
+
+  // void removeExistingImage(int index) {
+  //   final file = existingImages[index];
+  //   setState(() {
+  //     deletedFileIds.add(file.fileId);
+  //     existingImages.removeAt(index);
+  //   });
+  // }
+
+  // void removeNewImage(int index) {
+  //   setState(() {
+  //     newImages.removeAt(index);
+  //   });
+  // }
+
+  Future<void> updateBlog() async {
+    // Validation
+    if (contentController.text.trim().isEmpty) {
+      _showSnackBar('Vui lòng nhập nội dung', isError: true);
+      return;
+    }
+
+    setState(() {
+      _isUpdating = true;
+    });
+
+    try {
+      final request = BlogUpdateRequest(
+        description: contentController.text.trim(),
+        newImagePaths: [], // newImages.map((file) => file.path).toList(),
+        deletedFileIds: [], // deletedFileIds,
+        senderAccountId: widget.blog.accountId ?? '', // 🆕 Thêm account ID
+      );
+
+      final response = await _blogService.updateBlog(widget.blog.id, request);
+
+      if (response.success) {
+        _showSnackBar(response.message ?? 'Cập nhật thành công!');
+
+        // Return updated blog
+        Future.delayed(const Duration(milliseconds: 500), () {
+          if (mounted) {
+            Navigator.pop(context, response.data);
+          }
+        });
+      } else {
+        _showSnackBar(response.message ?? 'Cập nhật thất bại', isError: true);
+      }
+    } catch (e) {
+      _showSnackBar('Lỗi: $e', isError: true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdating = false;
+        });
+      }
+    }
+  }
+
+  void _showSnackBar(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.red : Colors.green,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Chỉnh sửa bài viết'),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
+        elevation: 0.5,
+        actions: [
+          TextButton(
+            onPressed: _isUpdating ? null : updateBlog,
+            child: _isUpdating
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text(
+                    'Lưu',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Content editor
+            TextField(
+              controller: contentController,
+              maxLines: null,
+              minLines: 5,
+              enabled: !_isUpdating,
+              decoration: InputDecoration(
+                hintText: 'Nội dung bài viết...',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Colors.teal, width: 2),
+                ),
+                filled: true,
+                fillColor: Colors.grey.shade50,
+              ),
+              style: const TextStyle(fontSize: 16, height: 1.5),
+            ),
+            const SizedBox(height: 20),
+
+            // // Existing images section
+            // if (existingImages.isNotEmpty) ...[
+            //   Row(
+            //     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            //     children: [
+            //       const Text(
+            //         'Ảnh hiện tại',
+            //         style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            //       ),
+            //       if (deletedFileIds.isNotEmpty)
+            //         Text(
+            //           '${deletedFileIds.length} ảnh sẽ bị xóa',
+            //           style: TextStyle(
+            //             fontSize: 12,
+            //             color: Colors.red.shade600,
+            //           ),
+            //         ),
+            //     ],
+            //   ),
+            //   const SizedBox(height: 12),
+            //   _buildExistingImagesGrid(),
+            //   const SizedBox(height: 20),
+            // ],
+
+            // // New images section
+            // if (newImages.isNotEmpty) ...[
+            //   Row(
+            //     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            //     children: [
+            //       const Text(
+            //         'Ảnh mới',
+            //         style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            //       ),
+            //       Text(
+            //         '${newImages.length} ảnh mới',
+            //         style: const TextStyle(fontSize: 12, color: Colors.teal),
+            //       ),
+            //     ],
+            //   ),
+            //   const SizedBox(height: 12),
+            //   _buildNewImagesGrid(),
+            //   const SizedBox(height: 20),
+            // ],
+
+            // // Add photo button
+            // OutlinedButton.icon(
+            //   onPressed: _isUpdating ? null : pickNewImages,
+            //   icon: const Icon(Icons.add_photo_alternate),
+            //   label: const Text('Thêm ảnh mới'),
+            //   style: OutlinedButton.styleFrom(
+            //     minimumSize: const Size(double.infinity, 48),
+            //     side: const BorderSide(color: Colors.teal),
+            //     foregroundColor: Colors.teal,
+            //   ),
+            // ),
+
+            // const SizedBox(height: 20),
+
+            // Summary card
+            _buildSummaryCard(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Widget _buildExistingImagesGrid() {
+  //   return GridView.builder(
+  //     shrinkWrap: true,
+  //     physics: const NeverScrollableScrollPhysics(),
+  //     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+  //       crossAxisCount: 3,
+  //       crossAxisSpacing: 8,
+  //       mainAxisSpacing: 8,
+  //     ),
+  //     itemCount: existingImages.length,
+  //     itemBuilder: (context, index) {
+  //       final image = existingImages[index];
+  //       final isMarkedForDeletion = deletedFileIds.contains(image.fileId);
+
+  //       return Stack(
+  //         fit: StackFit.expand,
+  //         children: [
+  //           ClipRRect(
+  //             borderRadius: BorderRadius.circular(8),
+  //             child: ColorFiltered(
+  //               colorFilter: isMarkedForDeletion
+  //                   ? ColorFilter.mode(
+  //                       Colors.black.withValues(alpha: 0.5),
+  //                       BlendMode.darken,
+  //                     )
+  //                   : const ColorFilter.mode(
+  //                       Colors.transparent,
+  //                       BlendMode.multiply,
+  //                     ),
+  //               child: Image.network(
+  //                 image.fileUrl!,
+  //                 fit: BoxFit.cover,
+  //                 errorBuilder: (context, error, stackTrace) {
+  //                   return Container(
+  //                     color: Colors.grey.shade300,
+  //                     child: const Icon(Icons.broken_image, size: 40),
+  //                   );
+  //                 },
+  //               ),
+  //             ),
+  //           ),
+  //           // Delete overlay
+  //           Positioned(
+  //             top: 4,
+  //             right: 4,
+  //             child: GestureDetector(
+  //               onTap: () {
+  //                 if (isMarkedForDeletion) {
+  //                   // Undo delete
+  //                   setState(() {
+  //                     deletedFileIds.remove(image.fileId);
+  //                     existingImages.insert(index, image);
+  //                   });
+  //                 } else {
+  //                   removeExistingImage(index);
+  //                 }
+  //               },
+  //               child: Container(
+  //                 padding: const EdgeInsets.all(6),
+  //                 decoration: BoxDecoration(
+  //                   color: isMarkedForDeletion ? Colors.orange : Colors.red,
+  //                   shape: BoxShape.circle,
+  //                 ),
+  //                 child: Icon(
+  //                   isMarkedForDeletion ? Icons.undo : Icons.close,
+  //                   color: Colors.white,
+  //                   size: 16,
+  //                 ),
+  //               ),
+  //             ),
+  //           ),
+  //           if (isMarkedForDeletion)
+  //             Center(
+  //               child: Container(
+  //                 padding: const EdgeInsets.symmetric(
+  //                   horizontal: 8,
+  //                   vertical: 4,
+  //                 ),
+  //                 decoration: BoxDecoration(
+  //                   color: Colors.red,
+  //                   borderRadius: BorderRadius.circular(4),
+  //                 ),
+  //                 child: const Text(
+  //                   'Sẽ xóa',
+  //                   style: TextStyle(
+  //                     color: Colors.white,
+  //                     fontSize: 10,
+  //                     fontWeight: FontWeight.bold,
+  //                   ),
+  //                 ),
+  //               ),
+  //             ),
+  //         ],
+  //       );
+  //     },
+  //   );
+  // }
+
+  // Widget _buildNewImagesGrid() {
+  //   return GridView.builder(
+  //     shrinkWrap: true,
+  //     physics: const NeverScrollableScrollPhysics(),
+  //     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+  //       crossAxisCount: 3,
+  //       crossAxisSpacing: 8,
+  //       mainAxisSpacing: 8,
+  //     ),
+  //     itemCount: newImages.length,
+  //     itemBuilder: (context, index) {
+  //       return Stack(
+  //         fit: StackFit.expand,
+  //         children: [
+  //         ClipRRect(
+  //           borderRadius: BorderRadius.circular(8),
+  //           child: Image.file(newImages[index], fit: BoxFit.cover),
+  //         ),
+  //         // New badge
+  //         Positioned(
+  //           top: 4,
+  //           left: 4,
+  //           child: Container(
+  //             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+  //             decoration: BoxDecoration(
+  //               color: Colors.teal,
+  //               borderRadius: BorderRadius.circular(4),
+  //             ),
+  //             child: const Text(
+  //               'MỚI',
+  //               style: TextStyle(
+  //                 color: Colors.white,
+  //                 fontSize: 10,
+  //                 fontWeight: FontWeight.bold,
+  //               ),
+  //             ),
+  //           ),
+  //         ),
+  //         // Delete button
+  //         Positioned(
+  //           top: 4,
+  //           right: 4,
+  //           child: GestureDetector(
+  //             onTap: () => removeNewImage(index),
+  //             child: Container(
+  //               padding: const EdgeInsets.all(6),
+  //               decoration: const BoxDecoration(
+  //                 color: Colors.red,
+  //                 shape: BoxShape.circle,
+  //             ),
+  //             child: const Icon(Icons.close, color: Colors.white, size: 16),
+  //           ),
+  //         ),
+  //       ),
+  //     ],
+  //   );
+  //   }
+  // }
+
+  Widget _buildSummaryCard() {
+    // final totalImages =
+    //     existingImages.length + newImages.length - deletedFileIds.length;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.blue.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.blue.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'Tóm tắt thay đổi',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blue.shade900,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // _buildSummaryRow(Icons.image, 'Tổng số ảnh', '$totalImages'),
+          // if (newImages.isNotEmpty)
+          //   _buildSummaryRow(
+          //     Icons.add_circle,
+          //     'Ảnh mới thêm',
+          //     '${newImages.length}',
+          //   ),
+          // if (deletedFileIds.isNotEmpty)
+          //   _buildSummaryRow(
+          //     Icons.delete,
+          //     'Ảnh đã xóa',
+          //     '${deletedFileIds.length}',
+          //     isDelete: true,
+          //   ),
+        ],
+      ),
+    );
+  }
+
+  // Widget _buildSummaryRow(
+  //   IconData icon,
+  //   String label,
+  //   String value, {
+  //   bool isDelete = false,
+  // }) {
+  //   return Padding(
+  //     padding: const EdgeInsets.only(bottom: 8),
+  //     child: Row(
+  //       children: [
+  //         Icon(
+  //           icon,
+  //           size: 16,
+  //           color: isDelete ? Colors.red : Colors.grey.shade600,
+  //         ),
+  //         const SizedBox(width: 8),
+  //         Expanded(
+  //           child: Text(
+  //             label,
+  //             style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+  //           ),
+  //         ),
+  //         Text(
+  //           value,
+  //           style: TextStyle(
+  //             fontSize: 13,
+  //             fontWeight: FontWeight.bold,
+  //             color: isDelete ? Colors.red : Colors.blue.shade700,
+  //           ),
+  //         ),
+  //       ],
+  //     );
+  // }
 }

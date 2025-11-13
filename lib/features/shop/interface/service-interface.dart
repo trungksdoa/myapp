@@ -18,8 +18,8 @@ class Service {
       id: json['id'] as String,
       name: json['name'] as String,
       serviceCategoryId: json['serviceCategoryId'] as String,
-      description: json['description'] as String,
-      imgUrl: json['imgUrl'] as String,
+      description: json['description'] as String? ?? 'Không có mô tả',
+      imgUrl: json['imgUrl'] as String? ?? '',
     );
   }
 

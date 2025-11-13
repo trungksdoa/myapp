@@ -1,4 +1,4 @@
-import 'package:myapp/features/shop/service/interface/product-interface.dart';
+import 'package:myapp/features/shop/interface/product-interface.dart';
 
 abstract class IProductService {
   /// Initialize the service

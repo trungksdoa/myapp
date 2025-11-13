@@ -3,9 +3,9 @@ import 'package:myapp/core/currency_format.dart';
 import 'package:myapp/core/utils/device_size.dart';
 import 'package:myapp/core/utils/logger_service.dart';
 
-import 'package:myapp/features/shop/service/interface/service-detail-interface.dart';
-import 'package:myapp/features/shop/service/interface/service-interface.dart';
-import 'package:myapp/features/shop/service/interface/service_category.dart';
+import 'package:myapp/features/shop/interface/service-detail-interface.dart';
+import 'package:myapp/features/shop/interface/service-interface.dart';
+import 'package:myapp/features/shop/interface/service_category.dart';
 import 'package:myapp/features/shop/service/service_detail_service.dart';
 import 'package:myapp/features/shop/service/service_service.dart';
 import 'package:myapp/features/shop/model/booking_item.dart';
@@ -1121,7 +1121,7 @@ class _ServiceScreenState extends State<ServiceScreen> {
                                   ],
                                 ),
                               );
-                            }).toList(),
+                            }),
 
                             const SizedBox(height: 20),
 

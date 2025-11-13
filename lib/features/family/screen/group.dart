@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:myapp/core/utils/logger_service.dart';
+import 'package:myapp/features/auth/service/auth_service.dart';
+import 'package:myapp/features/family/service/group_service.dart';
 import 'package:myapp/route/navigate_helper.dart';
 import 'package:myapp/shared/widgets/common/box_container.dart';
 import 'package:myapp/shared/model/group.dart';
@@ -14,6 +16,41 @@ class GroupScreen extends StatefulWidget {
 }
 
 class _GroupScreenState extends State<GroupScreen> {
+  GroupService groupService = GroupService();
+  AuthService authService = AuthService();
+
+  List<Group> groups = [];
+  String get userId => authService.userId ?? 'MOOC2025121136QVB';
+  @override
+  void initState() {
+    super.initState();
+    _loadGroups();
+  }
+
+  void _loadGroups() async {
+    try {
+      List<Group> groups = await groupService.getUserGroups(userId: userId);
+      setState(() {
+        this.groups = groups;
+      });
+    } catch (e) {
+      groups = familyGroups;
+      LoggerService.instance.e('Error fetching groups: $e');
+    }
+  }
+
+  Future<void> _refreshGroups() async {
+    try {
+      List<Group> groups = await groupService.getUserGroups(userId: userId);
+      setState(() {
+        this.groups = groups;
+      });
+    } catch (e) {
+      groups = familyGroups;
+      LoggerService.instance.e('Error fetching groups: $e');
+    }
+  }
+
   final List<Group> familyGroups = [
     Group(
       id: 1,
@@ -61,154 +98,162 @@ class _GroupScreenState extends State<GroupScreen> {
     Colors.pink.shade50,
   ];
 
-  void _navigateToFamilyBlog(
-    BuildContext context,
-    String groupId,
-    String groupName,
-    String groupSize,
-    String groupAvatar,
-  ) {
+  void _navigateToFamilyBlog(BuildContext context, Group group) {
     LoggerService.instance.d('Navigating to family blog with params:');
     LoggerService.instance.d(
-      'groupId: $groupId, groupName: $groupName, groupSize: $groupSize, groupAvatar: $groupAvatar',
+      'groupId: ${group.id}, groupName: ${group.name}, memberCount: ${group.memberCount}',
     );
-    NavigateHelper.goToFamilyBlog(
-      context,
-      groupId: groupId,
-      groupName: groupName,
-      groupSize: groupSize,
-      groupAvatar: groupAvatar,
-    );
+    NavigateHelper.goToFamilyBlogWithGroup(context, group);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          // SliverAppBar với header
-          SliverAppBar(
-            expandedHeight: 90.0,
-            floating: false,
-            pinned: true,
-            backgroundColor: Colors.teal,
-            flexibleSpace: FlexibleSpaceBar(
-              title: const Text(
-                'Nhóm gia đình',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              background: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.teal, Colors.tealAccent],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+      body: RefreshIndicator(
+        onRefresh: _refreshGroups,
+        child: CustomScrollView(
+          slivers: [
+            // SliverAppBar với header
+            SliverAppBar(
+              expandedHeight: 90.0,
+              floating: false,
+              pinned: true,
+              backgroundColor: Colors.teal,
+              flexibleSpace: FlexibleSpaceBar(
+                title: const Text(
+                  'Nhóm gia đình',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-              ),
-            ),
-          ),
-          // SliverPadding cho search bar
-          SliverPadding(
-            padding: const EdgeInsets.all(16.0),
-            sliver: SliverToBoxAdapter(
-              child: BoxContainerShadow(
-                padding: 16,
-                borderRadius: 25,
-                backgroundColor: Colors.grey.shade200,
-                hasShadow: false,
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: 'Tìm kiếm',
-                    hintStyle: TextStyle(color: Colors.grey.shade600),
-                    prefixIcon: Icon(Icons.search, color: Colors.grey.shade600),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
+                background: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Colors.teal, Colors.tealAccent],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-
-          // SliverList cho danh sách nhóm
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate((context, index) {
-                final group = familyGroups[index];
-                final groupColor = groupColors[index % groupColors.length];
-
-                return BoxContainerShadow.groupCard(
-                  backgroundColor: groupColor,
-                  margin: 0,
-                  customMargin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(16),
-                    leading: Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(30),
-                        child: Image.asset(
-                          group.imgUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return const Icon(
-                              Icons.pets,
-                              size: 30,
-                              color: Colors.grey,
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                    title: Text(
-                      group.name,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    subtitle: Text(
-                      '${group.memberCount} thành viên',
-                      style: TextStyle(
-                        fontSize: 14,
+            // SliverPadding cho search bar
+            SliverPadding(
+              padding: const EdgeInsets.all(16.0),
+              sliver: SliverToBoxAdapter(
+                child: BoxContainerShadow(
+                  padding: 16,
+                  borderRadius: 25,
+                  backgroundColor: Colors.grey.shade200,
+                  hasShadow: false,
+                  child: TextField(
+                    decoration: InputDecoration(
+                      hintText: 'Tìm kiếm',
+                      hintStyle: TextStyle(color: Colors.grey.shade600),
+                      prefixIcon: Icon(
+                        Icons.search,
                         color: Colors.grey.shade600,
                       ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                     ),
-                    trailing: Icon(
-                      Icons.arrow_forward_ios,
-                      size: 16,
-                      color: Colors.grey.shade600,
-                    ),
-                    onTap: () {
-                      _navigateToFamilyBlog(
-                        context,
-                        group.id.toString(),
-                        group.name,
-                        group.memberCount.toString(),
-                        group.imgUrl,
-                      );
-                    },
                   ),
-                );
-              }, childCount: familyGroups.length),
+                ),
+              ),
             ),
-          ),
 
-          // SliverToBoxAdapter cho khoảng trống cuối
-          const SliverToBoxAdapter(child: SizedBox(height: 100)),
-        ],
+            // SliverList cho danh sách nhóm
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final group = groups[index];
+                  final groupColor = groupColors[index % groupColors.length];
+
+                  return BoxContainerShadow.groupCard(
+                    backgroundColor: groupColor,
+                    margin: 0,
+                    customMargin: const EdgeInsets.only(bottom: 12),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(16),
+                      leading: Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(30),
+                          child: group.imgUrl != null
+                              ? (group.imgUrl!.startsWith('http')
+                                    ? Image.network(
+                                        group.imgUrl!,
+                                        fit: BoxFit.cover,
+                                        errorBuilder:
+                                            (context, error, stackTrace) {
+                                              return const Icon(
+                                                Icons.pets,
+                                                size: 30,
+                                                color: Colors.grey,
+                                              );
+                                            },
+                                      )
+                                    : Image.asset(
+                                        group.imgUrl!,
+                                        fit: BoxFit.cover,
+                                        errorBuilder:
+                                            (context, error, stackTrace) {
+                                              return const Icon(
+                                                Icons.pets,
+                                                size: 30,
+                                                color: Colors.grey,
+                                              );
+                                            },
+                                      ))
+                              : const Icon(
+                                  Icons.pets,
+                                  size: 30,
+                                  color: Colors.grey,
+                                ),
+                        ),
+                      ),
+                      title: Text(
+                        group.name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${group.memberCount} thành viên',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                      trailing: Icon(
+                        Icons.arrow_forward_ios,
+                        size: 16,
+                        color: Colors.grey.shade600,
+                      ),
+                      onTap: () {
+                        _navigateToFamilyBlog(context, group);
+                      },
+                    ),
+                  );
+                }, childCount: groups.length),
+              ),
+            ),
+
+            // SliverToBoxAdapter cho khoảng trống cuối
+            const SliverToBoxAdapter(child: SizedBox(height: 100)),
+          ],
+        ),
       ),
       floatingActionButton: Container(
         decoration: BoxDecoration(

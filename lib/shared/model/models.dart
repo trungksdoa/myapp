@@ -1,7 +1,6 @@
 // Main models
 export 'group.dart';
 export 'blog.dart';
-export 'group_member.dart';
 export 'group_invitation.dart';
 export 'account.dart';
 export 'pet.dart';

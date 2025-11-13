@@ -5,6 +5,7 @@ import 'package:myapp/core/utils/image_cache.dart';
 import 'package:myapp/features/shop/widgets/shop_map.dart';
 import 'package:myapp/shared/widgets/common/custom_elevated_button.dart';
 import 'package:myapp/features/auth/service/auth_service.dart';
+import 'package:myapp/route/navigate_helper.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 // Mock services data
@@ -84,7 +85,7 @@ class _HomeState extends State<Home> {
 
   //Create simple delay time then set _enabled to false
   Future<void> _simulateLoading() async {
-    await Future.delayed(const Duration(seconds: 20));
+    await Future.delayed(const Duration(seconds: 5));
     if (mounted) {
       setState(() {
         _enabled = false;
@@ -126,39 +127,6 @@ class _HomeState extends State<Home> {
               ),
             ),
           ),
-          // SliverPadding(
-          //   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          //   sliver: SliverGrid(
-          //     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          //       crossAxisCount: 3,
-          //       mainAxisSpacing: 16,
-          //       crossAxisSpacing: 16,
-          //       childAspectRatio: 0.85,
-          //     ),
-          //     delegate: SliverChildBuilderDelegate((context, index) {
-          //       final service = services[index];
-          //       return RepaintBoundary(
-          //         child: Hero(
-          //           tag: 'service-${service['key']}',
-          //           child: Material(
-          //             color: Colors.transparent,
-          //             child: _OptimizedServiceCard(
-          //               key: ValueKey(service['key']),
-          //               assetIcon: service['icon']!,
-          //               label: service['label']!,
-          //               onTap: () {
-          //                 NotificationUtils.showNotification(
-          //                   context,
-          //                   'Đã chọn ${service['label']!}',
-          //                 );
-          //               },
-          //             ),
-          //           ),
-          //         ),
-          //       );
-          //     }, childCount: services.length),
-          //   ),
-          // ),
 
           // Login section — wrap the non-sliver content with RepaintBoundary inside the SliverToBoxAdapter
           // Note: Using FutureBuilder for async authentication check
@@ -210,40 +178,6 @@ class _HomeState extends State<Home> {
                   ),
                 );
               },
-            ),
-          ),
-
-          // Reviews section title
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Row(
-                children: [
-                  Text(
-                    'Đánh giá từ khách hàng',
-                    style: TextStyle(
-                      fontSize: fontSize + 2,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Optimized reviews list — keep RepaintBoundary around the box child inside SliverToBoxAdapter
-          SliverToBoxAdapter(
-            child: RepaintBoundary(
-              child: SizedBox(
-                height: 140,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: 5,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemBuilder: (context, index) =>
-                      RepaintBoundary(child: _buildReviewCard(index, fontSize)),
-                ),
-              ),
             ),
           ),
 
@@ -347,7 +281,8 @@ class _HomeState extends State<Home> {
                               alignment: Alignment.centerRight,
                               child: CustomElevatedButton.primary(
                                 text: 'Đăng nhập ngay',
-                                onPressed: () {},
+                                onPressed: () =>
+                                    NavigateHelper.goToLogin(context),
                               ),
                             ),
                           ),
